@@ -9,13 +9,47 @@ function hideModalForm()
     templateBuilder.clear('login');
 }
 
-function login()
+async function login(event)
 {
-    const username = document.getElementById("username").value;
-    const password = document.getElementById("password").value;
+    event.preventDefault();
 
-    userService.login(username, password);
-    hideModalForm()
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+
+    const errorMessage = form.querySelector('#login-error');
+    const username = form.elements.username.value;
+    const password = form.elements.password.value;
+    submit.disabled = true;
+    errorMessage.textContent = '';
+
+    try
+    {
+        const user = await userService.authenticate(username, password);
+        if (!form.isConnected) return;
+
+        userService.startSession(user);
+        hideModalForm();
+    }
+    catch (error)
+    {
+        if (!form.isConnected) return;
+
+        if (error.response?.status === 401)
+        {
+            errorMessage.textContent = 'Incorrect username or password. Try again.';
+            form.elements.password.value = '';
+            form.elements.password.focus();
+        }
+        else
+        {
+            errorMessage.textContent = 'Sign-in is unavailable. Try again.';
+        }
+    }
+    finally
+    {
+        if (form.isConnected) submit.disabled = false;
+    }
 }
 
 function showImageDetailForm(product, imageUrl)

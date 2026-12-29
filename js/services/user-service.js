@@ -105,30 +105,19 @@ class UserService {
             });
     }
 
-    login (username, password)
+    async authenticate(username, password)
     {
-        const url = `${config.baseUrl}/login`;
-        const login = {
-            username: username,
-            password: password
-        };
+        const response = await axios.post(`${config.baseUrl}/login`, { username, password });
+        return response.data;
+    }
 
-        axios.post(url, login)
-            .then(response => {
-                this.saveUser(response.data)
-                this.setHeaderLogin();
-
-                axios.defaults.headers.common = {'Authorization': `Bearer ${this.currentUser.token}`}
-                productService.enableButtons();
-                cartService.loadCart();
-            })
-            .catch(error => {
-                const data = {
-                    error: "Login failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            })
+    startSession(user)
+    {
+        this.saveUser(user);
+        axios.defaults.headers.common.Authorization = this.getHeader().Authorization;
+        this.setHeaderLogin();
+        productService.enableButtons();
+        cartService.loadCart();
     }
 
     logout()
