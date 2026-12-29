@@ -9,31 +9,19 @@ class ProductService {
         cat: undefined,
         minPrice: undefined,
         maxPrice: undefined,
-        subCategory: undefined,
-        queryString: () => {
-            let qs = "";
-            if(this.filter.cat){ qs = `cat=${this.filter.cat}`; }
-            if(this.filter.minPrice)
-            {
-                const minP = `minPrice=${this.filter.minPrice}`;
-                if(qs.length>0) {   qs += `&${minP}`; }
-                else { qs = minP; }
-            }
-            if(this.filter.maxPrice)
-            {
-                const maxP = `maxPrice=${this.filter.maxPrice}`;
-                if(qs.length>0) {   qs += `&${maxP}`; }
-                else { qs = maxP; }
-            }
-            if(this.filter.subCategory)
-            {
-                const sub = `subCategory=${this.filter.subCategory}`;
-                if(qs.length>0) {   qs += `&${sub}`; }
-                else { qs = sub; }
-            }
+        subCategory: undefined
+    };
 
-            return qs.length > 0 ? `?${qs}` : "";
+    queryString()
+    {
+        const params = new URLSearchParams();
+        for (const [name, value] of Object.entries(this.filter))
+        {
+            if (value !== undefined && value !== '') params.set(name, value);
         }
+
+        const query = params.toString();
+        return query ? `?${query}` : '';
     }
 
     constructor() {
@@ -89,7 +77,7 @@ class ProductService {
 
     search()
     {
-        const url = `${config.baseUrl}/products${this.filter.queryString()}`;
+        const url = `${config.baseUrl}/products${this.queryString()}`;
 
         axios.get(url)
              .then(response => {
