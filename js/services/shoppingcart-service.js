@@ -1,4 +1,5 @@
 let cartService;
+const maxCartQuantity = 2147483647;
 
 class ShoppingCartService {
     cart = { items: [], total: 0 };
@@ -7,6 +8,8 @@ class ShoppingCartService {
     cartReady = false;
     pendingMessage = '';
     checkoutMessage = '';
+    queuedAdds = [];
+    currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
     syncSession()
     {
@@ -19,6 +22,7 @@ class ShoppingCartService {
             this.cartReady = false;
             this.pendingMessage = '';
             this.checkoutMessage = '';
+            this.queuedAdds = [];
         }
         return session;
     }
@@ -45,20 +49,30 @@ class ShoppingCartService {
         }
         catch (error)
         {
-            if (userService.getCurrentUser() === session) onError(error);
+            if (userService.getCurrentUser() === session) await onError(error);
         }
         finally
         {
             if (userService.getCurrentUser() === session)
             {
                 this.pendingMessage = '';
-                this.renderCart();
+                const nextProduct = this.queuedAdds.shift();
+                if (nextProduct === undefined) this.renderCart();
+                else this.addToCart(nextProduct);
             }
         }
     }
 
     addToCart(productId)
     {
+        this.syncSession();
+        if (!userService.isLoggedIn()) return;
+        if (this.pendingMessage)
+        {
+            this.queuedAdds.push(productId);
+            return;
+        }
+
         return this.runCartRequest(
             'Adding to cart…',
             () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
@@ -70,11 +84,34 @@ class ShoppingCartService {
         );
     }
 
+    updateQuantity(productId, quantity)
+    {
+        this.syncSession();
+        if (!this.cartReady || !Number.isInteger(quantity) || quantity < 1 || quantity > maxCartQuantity) return;
+
+        const url = `${config.baseUrl}/cart/products/${productId}`;
+        return this.runCartRequest(
+            'Updating quantity…',
+            () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
+            response => this.setCart(response.data),
+            () => templateBuilder.append('error', { error: 'Quantity update failed. Try again.' }, 'errors')
+        );
+    }
+
+    getCart()
+    {
+        return axios.get(`${config.baseUrl}/cart`, { headers: userService.getHeader() });
+    }
+
     loadCart()
     {
+        this.syncSession();
+        if (!userService.isLoggedIn() || this.pendingMessage) return;
+
+        this.cartReady = false;
         return this.runCartRequest(
             'Loading cart…',
-            () => axios.get(`${config.baseUrl}/cart`, { headers: userService.getHeader() }),
+            () => this.getCart(),
             response => this.setCart(response.data),
             () => {
                 this.cartReady = false;
@@ -98,8 +135,8 @@ class ShoppingCartService {
         this.cartView = content;
 
         main.replaceChildren(spacer, content);
-        this.renderCart();
-        return this.loadCart();
+        if (this.pendingMessage) this.renderCart();
+        else return this.loadCart();
     }
 
     renderCart()
@@ -125,12 +162,12 @@ class ShoppingCartService {
         status.textContent = [this.checkoutMessage, this.pendingMessage].filter(Boolean).join(' ');
 
         this.cartView.replaceChildren(header, status);
-        for (const item of this.cart.items) this.buildItem(item, this.cartView);
 
         if (!this.cartReady)
         {
             if (!this.pendingMessage)
             {
+                status.textContent = [this.checkoutMessage, 'Could not load your cart.'].filter(Boolean).join(' ');
                 const retry = document.createElement('button');
                 retry.type = 'button';
                 retry.className = 'btn btn-outline-secondary';
@@ -149,14 +186,14 @@ class ShoppingCartService {
             return;
         }
 
+        for (const item of this.cart.items) this.buildItem(item, this.cartView);
+
         clear.disabled = Boolean(this.pendingMessage);
         header.appendChild(clear);
 
         const total = document.createElement('p');
         total.className = 'cart-total';
-        total.textContent = `Cart total: ${new Intl.NumberFormat('en-US', {
-            style: 'currency', currency: 'USD'
-        }).format(this.cart.total)}`;
+        total.textContent = `Cart total: ${this.currency.format(this.cart.total)}`;
 
         const checkout = document.createElement('button');
         checkout.type = 'button';
@@ -173,7 +210,6 @@ class ShoppingCartService {
         if (!this.cartReady || !this.cart.items.length || this.pendingMessage) return;
 
         this.checkoutMessage = '';
-        let refreshCart = false;
         await this.runCartRequest(
             'Placing your order…',
             () => axios.post(`${config.baseUrl}/orders`, undefined, {
@@ -187,7 +223,7 @@ class ShoppingCartService {
                 this.setCart({ items: {}, total: 0 });
                 this.checkoutMessage = `Order #${response.data.orderId} placed.`;
             },
-            error => {
+            async error => {
                 const status = error.response?.status;
                 if (status === 400)
                 {
@@ -201,12 +237,21 @@ class ShoppingCartService {
                 {
                     this.checkoutMessage = 'Order confirmation is unavailable. Check whether the order was placed before trying again.';
                     this.cartReady = false;
-                    refreshCart = true;
+                    try
+                    {
+                        const response = await this.getCart();
+                        if (userService.getCurrentUser() === session) this.setCart(response.data);
+                    }
+                    catch
+                    {
+                        if (userService.getCurrentUser() === session)
+                        {
+                            templateBuilder.append('error', { error: 'Load cart failed.' }, 'errors');
+                        }
+                    }
                 }
             }
         );
-
-        if (refreshCart && userService.getCurrentUser() === session) await this.loadCart();
     }
 
     clearCart()
@@ -225,7 +270,46 @@ class ShoppingCartService {
     updateCartDisplay()
     {
         const badge = document.getElementById('cart-items');
-        if (badge) badge.textContent = this.cart.items.length;
+        if (!badge) return;
+
+        badge.textContent = this.cart.items.reduce((total, item) => total + item.quantity, 0);
+    }
+
+    buildQuantityForm(item)
+    {
+        const productId = item.product.productId;
+        const disabled = !this.cartReady || Boolean(this.pendingMessage);
+        const form = document.createElement('form');
+        form.className = 'd-flex flex-wrap align-items-center gap-2 my-2';
+
+        const label = document.createElement('label');
+        label.textContent = 'Quantity';
+        label.htmlFor = `cart-quantity-${productId}`;
+
+        const input = document.createElement('input');
+        input.id = label.htmlFor;
+        input.type = 'number';
+        input.min = '1';
+        input.max = String(maxCartQuantity);
+        input.step = '1';
+        input.required = true;
+        input.value = item.quantity;
+        input.disabled = disabled;
+        input.className = 'form-control form-control-sm w-auto';
+        input.setAttribute('aria-label', `Quantity for ${item.product.name}`);
+
+        const save = document.createElement('button');
+        save.type = 'submit';
+        save.className = 'btn btn-outline-primary btn-sm';
+        save.textContent = 'Update';
+        save.disabled = disabled;
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            this.updateQuantity(productId, input.valueAsNumber);
+        });
+        form.append(label, input, save);
+        return form;
     }
 
     buildItem(item, parent)
@@ -249,7 +333,7 @@ class ShoppingCartService {
         photoDiv.appendChild(img)
         let priceH4 = document.createElement("h4");
         priceH4.classList.add("price");
-        priceH4.innerText = `$${item.product.price}`;
+        priceH4.innerText = this.currency.format(item.product.price);
         photoDiv.appendChild(priceH4);
         outerDiv.appendChild(photoDiv);
 
@@ -257,11 +341,9 @@ class ShoppingCartService {
         descriptionDiv.innerText = item.product.description;
         outerDiv.appendChild(descriptionDiv);
 
-        let quantityDiv = document.createElement("div")
-        quantityDiv.innerText = `Quantity: ${item.quantity}`;
-        outerDiv.appendChild(quantityDiv)
-
-
+        const lineTotal = document.createElement('p');
+        lineTotal.textContent = `Line total: ${this.currency.format(item.lineTotal)}`;
+        outerDiv.append(this.buildQuantityForm(item), lineTotal);
         parent.appendChild(outerDiv);
     }
 }
