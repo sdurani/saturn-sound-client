@@ -1,4 +1,5 @@
 let cartService;
+const maxCartQuantity = 2147483647;
 
 class ShoppingCartService {
     cart = { items: [], total: 0 };
@@ -67,6 +68,20 @@ class ShoppingCartService {
                 this.setCart(response.data);
             },
             () => templateBuilder.append('error', { error: 'Add to cart failed.' }, 'errors')
+        );
+    }
+
+    updateQuantity(productId, quantity)
+    {
+        this.syncSession();
+        if (!this.cartReady || !Number.isInteger(quantity) || quantity < 1 || quantity > maxCartQuantity) return;
+
+        const url = `${config.baseUrl}/cart/products/${productId}`;
+        return this.runCartRequest(
+            'Updating quantity…',
+            () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
+            response => this.setCart(response.data),
+            () => templateBuilder.append('error', { error: 'Quantity update failed. Try again.' }, 'errors')
         );
     }
 
@@ -228,6 +243,43 @@ class ShoppingCartService {
         if (badge) badge.textContent = this.cart.items.length;
     }
 
+    buildQuantityForm(item)
+    {
+        const productId = item.product.productId;
+        const disabled = !this.cartReady || Boolean(this.pendingMessage);
+        const form = document.createElement('form');
+        form.className = 'd-flex flex-wrap align-items-center gap-2 my-2';
+
+        const label = document.createElement('label');
+        label.textContent = 'Quantity';
+        label.htmlFor = `cart-quantity-${productId}`;
+
+        const input = document.createElement('input');
+        input.id = label.htmlFor;
+        input.type = 'number';
+        input.min = '1';
+        input.max = String(maxCartQuantity);
+        input.step = '1';
+        input.required = true;
+        input.value = item.quantity;
+        input.disabled = disabled;
+        input.className = 'form-control form-control-sm w-auto';
+        input.setAttribute('aria-label', `Quantity for ${item.product.name}`);
+
+        const save = document.createElement('button');
+        save.type = 'submit';
+        save.className = 'btn btn-outline-primary btn-sm';
+        save.textContent = 'Update';
+        save.disabled = disabled;
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            this.updateQuantity(productId, input.valueAsNumber);
+        });
+        form.append(label, input, save);
+        return form;
+    }
+
     buildItem(item, parent)
     {
         let outerDiv = document.createElement("div");
@@ -257,11 +309,7 @@ class ShoppingCartService {
         descriptionDiv.innerText = item.product.description;
         outerDiv.appendChild(descriptionDiv);
 
-        let quantityDiv = document.createElement("div")
-        quantityDiv.innerText = `Quantity: ${item.quantity}`;
-        outerDiv.appendChild(quantityDiv)
-
-
+        outerDiv.appendChild(this.buildQuantityForm(item));
         parent.appendChild(outerDiv);
     }
 }
