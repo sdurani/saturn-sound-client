@@ -1,107 +1,230 @@
 let cartService;
 
 class ShoppingCartService {
+    cart = { items: [], total: 0 };
+    cartSession = null;
+    cartView = null;
+    cartReady = false;
+    pendingMessage = '';
+    checkoutMessage = '';
 
-    cart = {
-        items:[],
-        total:0
-    };
-
-    addToCart(productId)
+    syncSession()
     {
-        const url = `${config.baseUrl}/cart/products/${productId}`;
-        // const headers = userService.getHeaders();
-
-        axios.post(url, {})// ,{headers})
-            .then(response => {
-                this.setCart(response.data)
-
-                this.updateCartDisplay()
-
-            })
-            .catch(error => {
-
-                const data = {
-                    error: "Add to cart failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            })
+        const session = userService.getCurrentUser();
+        if (this.cartSession !== session)
+        {
+            this.cartSession = session;
+            this.cart = { items: [], total: 0 };
+            this.cartReady = false;
+            this.pendingMessage = '';
+            this.checkoutMessage = '';
+        }
+        return session;
     }
 
     setCart(data)
     {
-        this.cart = {
-            items: [],
-            total: 0
-        }
+        this.cart = { items: Object.values(data.items), total: data.total };
+        this.cartReady = true;
+        this.updateCartDisplay();
+    }
 
-        this.cart.total = data.total;
+    async runCartRequest(pendingMessage, request, onSuccess, onError)
+    {
+        const session = this.syncSession();
+        if (!userService.isLoggedIn() || this.pendingMessage) return;
 
-        for (const [key, value] of Object.entries(data.items)) {
-            this.cart.items.push(value);
+        this.pendingMessage = pendingMessage;
+        this.renderCart();
+
+        try
+        {
+            const response = await request();
+            if (userService.getCurrentUser() === session) onSuccess(response);
         }
+        catch (error)
+        {
+            if (userService.getCurrentUser() === session) onError(error);
+        }
+        finally
+        {
+            if (userService.getCurrentUser() === session)
+            {
+                this.pendingMessage = '';
+                this.renderCart();
+            }
+        }
+    }
+
+    addToCart(productId)
+    {
+        return this.runCartRequest(
+            'Adding to cart…',
+            () => axios.post(`${config.baseUrl}/cart/products/${productId}`),
+            response => {
+                this.checkoutMessage = '';
+                this.setCart(response.data);
+            },
+            () => templateBuilder.append('error', { error: 'Add to cart failed.' }, 'errors')
+        );
     }
 
     loadCart()
     {
-
-        const url = `${config.baseUrl}/cart`;
-
-        axios.get(url)
-            .then(response => {
-                this.setCart(response.data)
-
-                this.updateCartDisplay()
-
-            })
-            .catch(error => {
-
-                const data = {
-                    error: "Load cart failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            })
-
+        return this.runCartRequest(
+            'Loading cart…',
+            () => axios.get(`${config.baseUrl}/cart`),
+            response => this.setCart(response.data),
+            () => {
+                this.cartReady = false;
+                templateBuilder.append('error', { error: 'Load cart failed.' }, 'errors');
+            }
+        );
     }
 
     loadCartPage()
     {
-        // templateBuilder.build("cart", this.cart, "main");
+        this.syncSession();
+        if (!userService.isLoggedIn()) return;
 
-        const main = document.getElementById("main")
-        main.innerHTML = "";
+        const main = document.getElementById('main');
+        const spacer = document.createElement('div');
+        spacer.className = 'filter-box';
 
-        let div = document.createElement("div");
-        div.classList="filter-box";
-        main.appendChild(div);
+        const content = document.createElement('div');
+        content.id = 'content';
+        content.className = 'content-form';
+        this.cartView = content;
 
-        const contentDiv = document.createElement("div")
-        contentDiv.id = "content";
-        contentDiv.classList.add("content-form");
+        main.replaceChildren(spacer, content);
+        this.renderCart();
+        return this.loadCart();
+    }
 
-        const cartHeader = document.createElement("div")
-        cartHeader.classList.add("cart-header")
+    renderCart()
+    {
+        if (!this.cartView?.isConnected || !userService.isLoggedIn() ||
+            this.cartSession !== userService.getCurrentUser()) return;
 
-        const h1 = document.createElement("h1")
-        h1.innerText = "Cart";
-        cartHeader.appendChild(h1);
+        const header = document.createElement('div');
+        header.className = 'cart-header';
 
-        const button = document.createElement("button");
-        button.classList.add("btn")
-        button.classList.add("btn-danger")
-        button.innerText = "Clear";
-        button.addEventListener("click", () => this.clearCart());
-        cartHeader.appendChild(button)
+        const heading = document.createElement('h1');
+        heading.textContent = 'Cart';
+        header.appendChild(heading);
 
-        contentDiv.appendChild(cartHeader)
-        main.appendChild(contentDiv);
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'btn btn-danger';
+        clear.textContent = 'Clear';
+        clear.addEventListener('click', () => this.clearCart());
 
-        // let parent = document.getElementById("cart-item-list");
-        this.cart.items.forEach(item => {
-            this.buildItem(item, contentDiv)
-        });
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+        status.textContent = [this.checkoutMessage, this.pendingMessage].filter(Boolean).join(' ');
+
+        this.cartView.replaceChildren(header, status);
+        for (const item of this.cart.items) this.buildItem(item, this.cartView);
+
+        if (!this.cartReady)
+        {
+            if (!this.pendingMessage)
+            {
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'btn btn-outline-secondary';
+                retry.textContent = 'Retry loading cart';
+                retry.addEventListener('click', () => this.loadCart());
+                this.cartView.appendChild(retry);
+            }
+            return;
+        }
+
+        if (!this.cart.items.length)
+        {
+            const empty = document.createElement('p');
+            empty.textContent = 'Your cart is empty.';
+            this.cartView.appendChild(empty);
+            return;
+        }
+
+        clear.disabled = Boolean(this.pendingMessage);
+        header.appendChild(clear);
+
+        const total = document.createElement('p');
+        total.className = 'cart-total';
+        total.textContent = `Cart total: ${new Intl.NumberFormat('en-US', {
+            style: 'currency', currency: 'USD'
+        }).format(this.cart.total)}`;
+
+        const checkout = document.createElement('button');
+        checkout.type = 'button';
+        checkout.className = 'btn btn-primary';
+        checkout.textContent = 'Checkout';
+        checkout.disabled = Boolean(this.pendingMessage);
+        checkout.addEventListener('click', () => this.checkout());
+        this.cartView.append(total, checkout);
+    }
+
+    async checkout()
+    {
+        const session = this.syncSession();
+        if (!this.cartReady || !this.cart.items.length || this.pendingMessage) return;
+
+        this.checkoutMessage = '';
+        let refreshCart = false;
+        await this.runCartRequest(
+            'Placing your order…',
+            () => axios.post(`${config.baseUrl}/orders`, undefined, {
+                headers: userService.getHeader(),
+                timeout: 15000
+            }),
+            response => {
+                if (response.status !== 201 || !Number.isInteger(response.data?.orderId) ||
+                    response.data.orderId <= 0) throw new Error('Missing order confirmation.');
+
+                this.setCart({ items: {}, total: 0 });
+                this.checkoutMessage = `Order #${response.data.orderId} placed.`;
+            },
+            error => {
+                const status = error.response?.status;
+                if (status === 400)
+                {
+                    this.checkoutMessage = 'Checkout was rejected. Review your shipping profile and reload your cart.';
+                }
+                else if (status === 401 || status === 403)
+                {
+                    this.checkoutMessage = 'Sign in again to place your order.';
+                }
+                else
+                {
+                    this.checkoutMessage = 'Order confirmation is unavailable. Check whether the order was placed before trying again.';
+                    this.cartReady = false;
+                    refreshCart = true;
+                }
+            }
+        );
+
+        if (refreshCart && userService.getCurrentUser() === session) await this.loadCart();
+    }
+
+    clearCart()
+    {
+        return this.runCartRequest(
+            'Clearing cart…',
+            () => axios.delete(`${config.baseUrl}/cart`),
+            response => {
+                this.checkoutMessage = '';
+                this.setCart(response.data);
+            },
+            () => templateBuilder.append('error', { error: 'Empty cart failed.' }, 'errors')
+        );
+    }
+
+    updateCartDisplay()
+    {
+        const badge = document.getElementById('cart-items');
+        if (badge) badge.textContent = this.cart.items.length;
     }
 
     buildItem(item, parent)
@@ -140,63 +263,9 @@ class ShoppingCartService {
 
         parent.appendChild(outerDiv);
     }
-
-    clearCart()
-    {
-
-        const url = `${config.baseUrl}/cart`;
-
-        axios.delete(url)
-             .then(response => {
-                 this.cart = {
-                     items: [],
-                     total: 0
-                 }
-
-                 this.cart.total = response.data.total;
-
-                 for (const [key, value] of Object.entries(response.data.items)) {
-                     this.cart.items.push(value);
-                 }
-
-                 this.updateCartDisplay()
-                 this.loadCartPage()
-
-             })
-             .catch(error => {
-
-                 const data = {
-                     error: "Empty cart failed."
-                 };
-
-                 templateBuilder.append("error", data, "errors")
-             })
-    }
-
-    updateCartDisplay()
-    {
-        try {
-            const itemCount = this.cart.items.length;
-            const cartControl = document.getElementById("cart-items")
-
-            cartControl.innerText = itemCount;
-        }
-        catch (e) {
-
-        }
-    }
 }
-
-
-
-
 
 document.addEventListener('DOMContentLoaded', () => {
     cartService = new ShoppingCartService();
-
-    if(userService.isLoggedIn())
-    {
-        cartService.loadCart();
-    }
-
+    if (userService.isLoggedIn()) cartService.loadCart();
 });
