@@ -2,10 +2,12 @@ let templateBuilder = {};
 
 class TemplateBuilder
 {
-    build(templateName, value, target, callback)
+    build(templateName, value, target, callback, shouldRender)
     {
         axios.get(`templates/${templateName}.html`)
             .then(response => {
+                if (shouldRender && !shouldRender()) return;
+
                 try
                 {
                     const template = response.data;
