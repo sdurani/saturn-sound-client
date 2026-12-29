@@ -14,6 +14,7 @@ class ShoppingCartService {
         if (this.cartSession !== session)
         {
             this.cartSession = session;
+            this.cartView = null;
             this.cart = { items: [], total: 0 };
             this.cartReady = false;
             this.pendingMessage = '';
@@ -60,7 +61,7 @@ class ShoppingCartService {
     {
         return this.runCartRequest(
             'Adding to cart…',
-            () => axios.post(`${config.baseUrl}/cart/products/${productId}`),
+            () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);
@@ -73,7 +74,7 @@ class ShoppingCartService {
     {
         return this.runCartRequest(
             'Loading cart…',
-            () => axios.get(`${config.baseUrl}/cart`),
+            () => axios.get(`${config.baseUrl}/cart`, { headers: userService.getHeader() }),
             response => this.setCart(response.data),
             () => {
                 this.cartReady = false;
@@ -212,7 +213,7 @@ class ShoppingCartService {
     {
         return this.runCartRequest(
             'Clearing cart…',
-            () => axios.delete(`${config.baseUrl}/cart`),
+            () => axios.delete(`${config.baseUrl}/cart`, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);

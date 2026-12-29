@@ -37,7 +37,6 @@ class UserService {
         if(user)
         {
             this.currentUser = JSON.parse(user);
-            axios.defaults.headers.common = {'Authorization': `Bearer ${this.currentUser.token}`}
         }
     }
 
@@ -62,7 +61,7 @@ class UserService {
 
     isLoggedIn()
     {
-        return this.currentUser.token !== undefined;
+        return Boolean(this.currentUser.token);
     }
 
     getCurrentUser()
@@ -78,7 +77,10 @@ class UserService {
                 loggedout: !this.isLoggedIn()
             };
 
-        templateBuilder.build('header', user, 'header-user');
+        const session = this.currentUser;
+        templateBuilder.build('header', user, 'header-user',
+            () => cartService?.updateCartDisplay(),
+            () => this.currentUser === session);
     }
 
     register (username, password, confirm)
@@ -105,41 +107,31 @@ class UserService {
             });
     }
 
-    login (username, password)
+    async authenticate(username, password)
     {
-        const url = `${config.baseUrl}/login`;
-        const login = {
-            username: username,
-            password: password
-        };
+        const response = await axios.post(`${config.baseUrl}/login`, { username, password });
+        return response.data;
+    }
 
-        axios.post(url, login)
-            .then(response => {
-                this.saveUser(response.data)
-                this.setHeaderLogin();
-
-                axios.defaults.headers.common = {'Authorization': `Bearer ${this.currentUser.token}`}
-                productService.enableButtons();
-                cartService.loadCart();
-            })
-            .catch(error => {
-                const data = {
-                    error: "Login failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            })
+    startSession(user)
+    {
+        this.saveUser(user);
+        this.setHeaderLogin();
+        productService.enableButtons();
+        cartService.loadCart();
     }
 
     logout()
     {
         localStorage.removeItem('user');
-        axios.defaults.headers.common = {'Authorization': `bearer ${this.currentUser.token}`}
         this.currentUser = {};
+        cartService.syncSession();
+        cartService.updateCartDisplay();
 
+        hideModalForm();
+        templateBuilder.clear('main');
         this.setHeaderLogin();
-
-        productService.enableButtons();
+        loadHome();
     }
 
 }
