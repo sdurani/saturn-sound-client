@@ -270,7 +270,9 @@ class ShoppingCartService {
     updateCartDisplay()
     {
         const badge = document.getElementById('cart-items');
-        if (badge) badge.textContent = this.cart.items.length;
+        if (!badge) return;
+
+        badge.textContent = this.cart.items.reduce((total, item) => total + item.quantity, 0);
     }
 
     buildQuantityForm(item)
