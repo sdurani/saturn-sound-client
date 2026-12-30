@@ -343,15 +343,17 @@ class ShoppingCartService {
     {
         const note = this.createElement('div', 'cart-message thank-you');
 
-        // People who turn motion off get a still picture of the stars.
+        // People who turn motion off get a still picture of the puppy.
         const picture = this.createElement('picture', '');
         const still = this.createElement('source', '');
         still.media = '(prefers-reduced-motion: reduce)';
-        still.srcset = './images/stars-still.png';
-        const stars = this.createElement('img', '');
-        stars.src = './images/stars.gif';
-        stars.alt = '';
-        picture.append(still, stars);
+        still.srcset = './images/thank-you-puppy-still.png';
+        const puppy = this.createElement('img', '');
+        puppy.src = './images/thank-you-puppy.gif';
+        puppy.alt = 'A happy French bulldog puppy on a swing';
+        puppy.width = 200;
+        puppy.height = 268;
+        picture.append(still, puppy);
 
         note.append(
             picture,
