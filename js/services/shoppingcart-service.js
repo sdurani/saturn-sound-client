@@ -297,7 +297,8 @@ class ShoppingCartService {
         const badge = document.getElementById('cart-items');
         if (!badge) return;
 
-        badge.textContent = this.cart.items.reduce((total, item) => total + item.quantity, 0);
+        const count = this.cart.items.reduce((total, item) => total + item.quantity, 0);
+        badge.textContent = count ? `(${count})` : '';
     }
 
     buildQuantityForm(item)

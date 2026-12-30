@@ -1,27 +1,17 @@
+<a class="brand" href="#" onclick="loadHome();return false;">
+    <img src="./images/logo.svg" alt="">
+    <span>Saturn Sound</span>
+</a>
 
-{{#loggedin}}
-<div id="links">
-    <img src="./images/logo.svg" alt="recordshop logo">
-    <a href="#" onclick="loadHome()">Home</a>
-    <a href="#" onclick="editProfile()">Profile</a>
-    <a href="#" onclick="showCart()">View Cart</a>
-</div>
-
-<div>
-    Welcome&nbsp;<span style="font-weight: bold">{{username}}</span>&nbsp;|&nbsp;<a href="#" onclick="userService.logout();return false;">logout</a>
-    <div class="cart" onclick="showCart()">
-        <i class="fa-solid fa-cart-shopping"></i>
-        <div id="cart-items">0</div>
-    </div>
-</div>
-{{/loggedin}}
-{{#loggedout}}
-<div id="links">
-    <img src="./images/logo.svg" alt="recordshop logo">
-    <a href="#" onclick="loadHome()">Home</a>
-</div>
-
-<div>
-    <a href="#"  onclick="showLoginForm();return false;">login</a>
-</div>
-{{/loggedout}}
+<nav aria-label="Main">
+    <a href="#" onclick="loadHome();return false;">Shop</a>
+    {{#loggedin}}
+    <a href="#" onclick="editProfile();return false;">Profile</a>
+    <a href="#" onclick="userService.logout();return false;">Sign out</a>
+    <a href="#" onclick="showCart();return false;">Cart <span id="cart-items"></span></a>
+    {{/loggedin}}
+    {{#loggedout}}
+    <a href="#" onclick="showLoginForm();return false;">Sign in</a>
+    <a href="#" onclick="showLoginForm();return false;">Cart</a>
+    {{/loggedout}}
+</nav>
