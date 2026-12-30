@@ -268,8 +268,7 @@ class ShoppingCartService {
 
             this.quote = data;
             this.discountCode = data.discountCode ?? '';
-            if (!code) this.codeMessage = '';
-            else this.codeMessage = data.discountCode ? `${data.discountName} applied!` : "That code didn't work.";
+            this.codeMessage = code && !data.discountCode ? "That code didn't work." : '';
         }
         catch (error)
         {
@@ -355,10 +354,18 @@ class ShoppingCartService {
         if (quote?.discountCode)
         {
             const percent = Math.round(quote.discountRate * 100);
-            summary.append(this.buildSummaryRow(
+            const row = this.buildSummaryRow(
                 `${quote.discountName} (${percent}%)`,
                 this.createElement('strong', '', `−${this.currency.format(quote.discountAmount)}`)
-            ));
+            );
+            row.classList.add('summary-discount');
+            row.firstChild.append(this.createButton('link-button summary-link remove-code', 'Remove', () => {
+                this.resetCode();
+                this.resetQuote();
+                this.showSummary();
+                this.refreshQuote();
+            }));
+            summary.append(row);
         }
 
         summary.append(...this.buildShipping());
@@ -369,10 +376,8 @@ class ShoppingCartService {
             summary.append(total);
         }
 
-        summary.append(
-            this.buildDiscountCode(),
-            this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout())
-        );
+        if (!this.discountCode) summary.append(this.buildDiscountCode());
+        summary.append(this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout()));
         return summary;
     }
 
@@ -386,53 +391,39 @@ class ShoppingCartService {
         }
 
         const hasAddress = quote.shippingAmount !== null;
-        const row = hasAddress
-            ? this.buildSummaryRow(`Shipping · ${quote.shippingRegion}`,
-                this.createElement('strong', '', this.currency.format(quote.shippingAmount)))
-            : this.buildSummaryRow('Shipping', this.createElement('span', '', 'Needs your state'));
-        const link = this.createButton('link-button address-link',
-            hasAddress ? 'Change shipping address' : 'Add your shipping address', editProfile);
-        return [row, link];
+        const value = hasAddress
+            ? this.createElement('strong', '', this.currency.format(quote.shippingAmount))
+            : this.createElement('span', '', 'Needs your state');
+        const row = this.buildSummaryRow('Shipping', value);
+        row.firstChild.append(this.createButton('link-button summary-link',
+            hasAddress ? 'Change address' : 'Add your address', editProfile));
+        return [row];
     }
 
     buildDiscountCode()
     {
         const box = this.createElement('div', 'discount');
-
-        if (this.discountCode)
-        {
-            box.append(this.createButton('link-button remove-code', `Remove code ${this.discountCode}`, () => {
-                this.resetCode();
-                this.resetQuote();
-                this.showSummary();
-                this.refreshQuote();
-            }));
-        }
-        else
-        {
-            const form = this.createElement('form', 'code-form');
-            const input = this.createElement('input', 'code-input');
-            input.type = 'text';
-            input.placeholder = 'Discount code';
-            input.setAttribute('aria-label', 'Discount code');
-            input.autocomplete = 'off';
-            input.maxLength = 40;
-            input.value = this.codeDraft;
-            input.addEventListener('input', () => this.codeDraft = input.value);
-            const apply = this.createElement('button', 'code-apply', 'Apply');
-            apply.type = 'submit';
-            form.append(input, apply);
-            form.addEventListener('submit', event => {
-                event.preventDefault();
-                const code = this.codeDraft.trim();
-                if (code) this.refreshQuote(code);
-            });
-            box.append(form);
-        }
+        const form = this.createElement('form', 'code-form');
+        const input = this.createElement('input', 'code-input');
+        input.type = 'text';
+        input.placeholder = 'Discount code';
+        input.setAttribute('aria-label', 'Discount code');
+        input.autocomplete = 'off';
+        input.maxLength = 40;
+        input.value = this.codeDraft;
+        input.addEventListener('input', () => this.codeDraft = input.value);
+        const apply = this.createElement('button', 'code-apply', 'Apply');
+        apply.type = 'submit';
+        form.append(input, apply);
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const code = this.codeDraft.trim();
+            if (code) this.refreshQuote(code);
+        });
 
         const message = this.createElement('p', 'code-message', this.codeMessage);
         message.setAttribute('role', 'status');
-        box.append(message);
+        box.append(form, message);
         return box;
     }
 

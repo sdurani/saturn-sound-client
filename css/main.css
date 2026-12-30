@@ -1086,10 +1086,18 @@ main:has(> .cart-page)
     font-size: 20px;
 }
 
-.address-link
+.summary-link
 {
-    margin: -6px 0 13px;
+    display: block;
     font-size: 13px;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.summary-discount
+{
+    font-size: 15px;
+    color: #1d6b45;
 }
 
 .discount
@@ -1128,6 +1136,7 @@ main:has(> .cart-page)
 
 .code-message
 {
+    color: #8f1239;
     margin: 8px 0 0;
     font-size: 14px;
     font-weight: 600;
@@ -1136,11 +1145,6 @@ main:has(> .cart-page)
 .code-message:empty
 {
     display: none;
-}
-
-.order-summary .remove-code
-{
-    font-size: 14px;
 }
 
 .checkout-button
