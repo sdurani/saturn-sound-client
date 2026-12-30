@@ -75,6 +75,14 @@ class ProductService {
         this.filter.subCategory = undefined;
     }
 
+    resetFilters()
+    {
+        this.clearCategoryFilter();
+        this.clearMinPriceFilter();
+        this.clearMaxPriceFilter();
+        this.clearSubcategoryFilter();
+    }
+
     search()
     {
         const url = `${config.baseUrl}/products${this.queryString()}`;

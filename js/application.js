@@ -65,6 +65,7 @@ function showImageDetailForm(product, imageUrl)
 function loadHome()
 {
     templateBuilder.build('home', {}, 'main', () => {
+        productService.resetFilters();
         productService.search();
         categoryService.getAllCategories(loadCategories);
     });
