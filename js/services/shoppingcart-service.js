@@ -213,7 +213,7 @@ class ShoppingCartService {
 
         if (!this.cart.items.length)
         {
-            this.showCartMessage('Your bag is empty.', 'Shop vinyl', loadShop);
+            this.showCartMessage('Your bag is empty.', 'Shop vinyl', () => loadShop('vinyl'));
             return;
         }
 
