@@ -63,3 +63,14 @@ function updateSubcategoryControls(categoryId)
     }
     return genre.value || color.value;
 }
+
+function loadPriceFilters(products)
+{
+    const ceiling = products.reduce((highest, { price }) =>
+        Number.isFinite(price) ? Math.max(highest, Math.ceil(price)) : highest, 1);
+    const min = document.getElementById('min-price');
+    const max = document.getElementById('max-price');
+    min.max = max.max = String(ceiling);
+    max.value = max.max;
+    min.disabled = max.disabled = false;
+}

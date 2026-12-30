@@ -69,6 +69,8 @@ function loadHome()
         const categorySelect = document.getElementById('category-select');
         const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
         productService.search(products => {
+            if (!categorySelect.isConnected) return;
+            loadPriceFilters(products);
             categoriesRequest.then(categories => {
                 if (categorySelect.isConnected && categories)
                 {
@@ -138,28 +140,24 @@ function setSubcategory(control)
 
 }
 
-function setMinPrice(control)
+function setPriceRange(control)
 {
-    // const slider = document.getElementById("min-price");
-    const label = document.getElementById("min-price-display")
-    label.innerText = control.value;
+    const min = document.getElementById('min-price');
+    const max = document.getElementById('max-price');
+    if (min.valueAsNumber > max.valueAsNumber)
+    {
+        control.value = control === min ? max.value : min.value;
+    }
 
-    const value = control.value != 0 ? control.value : "";
-    productService.addMinPriceFilter(value)
+    const noMaximum = max.value === max.max;
+    const maxLabel = noMaximum ? 'No limit' : `$${max.value}`;
+    document.getElementById('min-price-display').textContent = `$${min.value}`;
+    document.getElementById('max-price-display').textContent = maxLabel;
+    max.setAttribute('aria-valuetext', maxLabel);
+
+    productService.addMinPriceFilter(min.value);
+    productService.addMaxPriceFilter(noMaximum ? '' : max.value);
     productService.search();
-
-}
-
-function setMaxPrice(control)
-{
-    // const slider = document.getElementById("min-price");
-    const label = document.getElementById("max-price-display")
-    label.innerText = control.value;
-
-    const value = control.value != 500 ? control.value : "";
-    productService.addMaxPriceFilter(value)
-    productService.search();
-
 }
 
 function closeError(control)

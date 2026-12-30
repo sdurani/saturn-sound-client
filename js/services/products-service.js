@@ -49,7 +49,7 @@ class ProductService {
     }
     addMaxPriceFilter(price)
     {
-        if(price == 0 || price == "") this.clearMaxPriceFilter();
+        if (price === '') this.clearMaxPriceFilter();
         else this.filter.maxPrice = price;
     }
     addSubcategoryFilter(subCategory)
