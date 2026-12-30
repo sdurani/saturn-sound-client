@@ -92,7 +92,7 @@ a:hover
     color: var(--saturn-ink-muted);
 }
 
-:is(a, button, input, select):focus-visible
+:is(a, button, input, select, .btn):focus-visible
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
@@ -242,8 +242,15 @@ body:has(.hero)::before
     font-size: 18px;
 }
 
+/* Bootstrap uses these colors for hovered, focused, pressed, and disabled buttons. */
 .pill-button
 {
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #36205a;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--saturn-ink);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--saturn-ink);
     min-height: 52px;
     padding: 0 32px;
     border: 0;
@@ -256,15 +263,12 @@ body:has(.hero)::before
     text-transform: none;
 }
 
-.pill-button:hover
+.pill-button.added
 {
-    color: #fff;
-    background-color: #36205a;
-}
-
-.pill-button.added,
-.pill-button.added:hover
-{
+    --bs-btn-hover-color: var(--saturn-ink);
+    --bs-btn-hover-bg: var(--saturn-cream);
+    --bs-btn-active-color: var(--saturn-ink);
+    --bs-btn-active-bg: var(--saturn-cream);
     color: var(--saturn-ink);
     background-color: var(--saturn-cream);
     box-shadow: inset 0 0 0 1px var(--saturn-outline);
