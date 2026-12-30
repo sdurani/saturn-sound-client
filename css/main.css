@@ -909,12 +909,17 @@ main:has(> .cart-page)
     padding: 36px var(--page-gutter) 48px;
 }
 
+/* As wide as the list of records, so Empty bag sits above the Remove links. */
 .cart-heading
 {
     display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     align-items: baseline;
     gap: 8px 24px;
+    box-sizing: border-box;
+    max-width: calc(100% - 396px);
+    padding-right: 36px;
 }
 
 .cart-layout,
@@ -1182,6 +1187,11 @@ main:has(> .cart-page)
 
 @media (max-width: 1100px)
 {
+    .cart-heading
+    {
+        max-width: none;
+    }
+
     .cart-layout
     {
         grid-template-columns: minmax(0, 1fr);
@@ -1190,6 +1200,11 @@ main:has(> .cart-page)
 
 @media (max-width: 760px)
 {
+    .cart-heading
+    {
+        padding-right: 16px;
+    }
+
     .cart-item
     {
         grid-template-columns: 80px minmax(0, 1fr) auto;
