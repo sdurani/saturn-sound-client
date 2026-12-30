@@ -1168,6 +1168,18 @@ main:has(> .cart-page)
     margin-top: 20px;
 }
 
+.thank-you img
+{
+    width: 240px;
+    max-width: 100%;
+}
+
+.thank-you h2
+{
+    margin: 8px 0;
+    font-size: 44px;
+}
+
 @media (max-width: 1100px)
 {
     .cart-layout

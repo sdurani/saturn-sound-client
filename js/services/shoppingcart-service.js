@@ -8,6 +8,8 @@ class ShoppingCartService {
     cartReady = false;
     pendingMessage = '';
     checkoutMessage = '';
+    placedOrderId = null;
+    thankYouShown = false;
     placingOrder = false;
     focusControl = '';
     queuedAdds = [];
@@ -31,6 +33,7 @@ class ShoppingCartService {
             this.cartReady = false;
             this.pendingMessage = '';
             this.checkoutMessage = '';
+            this.placedOrderId = null;
             this.queuedAdds = [];
             this.resetQuote();
             this.resetCode();
@@ -99,6 +102,7 @@ class ShoppingCartService {
             () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
+                this.placedOrderId = null;
                 this.setCart(response.data);
                 this.showAdded(button);
             },
@@ -190,6 +194,13 @@ class ShoppingCartService {
         this.syncSession();
         if (!userService.isLoggedIn()) return;
 
+        // The thank you note is for the order just placed, not for every later visit.
+        if (this.thankYouShown)
+        {
+            this.placedOrderId = null;
+            this.thankYouShown = false;
+        }
+
         const main = document.getElementById('main');
         this.cartView = this.createElement('div', 'cart-page');
         main.replaceChildren(this.cartView);
@@ -215,7 +226,8 @@ class ShoppingCartService {
 
         if (!this.cart.items.length)
         {
-            this.showCartMessage('Your bag is empty.', 'Shop vinyl', () => loadShop('vinyl'));
+            if (this.placedOrderId) this.showThankYou();
+            else this.showCartMessage('Your bag is empty.', 'Shop vinyl', () => loadShop('vinyl'));
             return;
         }
 
@@ -324,6 +336,30 @@ class ShoppingCartService {
         }
         if (buttonText) notice.append(this.createButton('btn pill-button', buttonText, onClick));
         this.cartView.append(notice);
+    }
+
+    showThankYou()
+    {
+        const note = this.createElement('div', 'cart-message thank-you');
+
+        // People who turn motion off get a still picture of the stars.
+        const picture = this.createElement('picture', '');
+        const still = this.createElement('source', '');
+        still.media = '(prefers-reduced-motion: reduce)';
+        still.srcset = './images/stars-still.png';
+        const stars = this.createElement('img', '');
+        stars.src = './images/stars.gif';
+        stars.alt = '';
+        picture.append(still, stars);
+
+        note.append(
+            picture,
+            this.createElement('h2', '', 'Thank you!'),
+            this.createElement('p', '', `Order #${this.placedOrderId} is in. We're packing it up with a little stardust.`),
+            this.createButton('btn pill-button', 'Keep browsing', () => loadShop())
+        );
+        this.cartView.append(note);
+        this.thankYouShown = true;
     }
 
     createElement(tag, className, text = '')
@@ -454,7 +490,7 @@ class ShoppingCartService {
 
                 this.setCart({ items: {}, total: 0 });
                 this.resetCode();
-                this.checkoutMessage = `Order #${response.data.orderId} placed.`;
+                this.placedOrderId = response.data.orderId;
             },
             async error => {
                 const status = error.response?.status;
