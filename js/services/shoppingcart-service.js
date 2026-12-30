@@ -186,14 +186,37 @@ class ShoppingCartService {
             return;
         }
 
-        for (const item of this.cart.items) this.buildItem(item, this.cartView);
-
         clear.disabled = Boolean(this.pendingMessage);
         header.appendChild(clear);
 
+        const layout = document.createElement('div');
+        layout.className = 'cart-layout';
+
+        const itemList = document.createElement('section');
+        itemList.className = 'cart-item-list';
+        itemList.setAttribute('aria-label', 'Items in your cart');
+        for (const item of this.cart.items) this.buildItem(item, itemList);
+
+        const summary = document.createElement('aside');
+        summary.className = 'order-summary';
+        summary.setAttribute('aria-labelledby', 'order-summary-heading');
+
+        const summaryHeading = document.createElement('h2');
+        summaryHeading.id = 'order-summary-heading';
+        summaryHeading.textContent = 'Order summary';
+
         const total = document.createElement('p');
         total.className = 'cart-total';
-        total.textContent = `Cart total: ${this.currency.format(this.cart.total)}`;
+        total.textContent = `Subtotal: ${this.currency.format(this.cart.total)}`;
+
+        const shipping = document.createElement('p');
+        shipping.className = 'summary-row';
+        const shippingLabel = document.createElement('span');
+        shippingLabel.textContent = 'Shipping';
+        const shippingValue = document.createElement('span');
+        shippingValue.className = 'summary-shipping';
+        shippingValue.textContent = 'Calculated at checkout';
+        shipping.append(shippingLabel, shippingValue);
 
         const checkout = document.createElement('button');
         checkout.type = 'button';
@@ -201,7 +224,9 @@ class ShoppingCartService {
         checkout.textContent = 'Checkout';
         checkout.disabled = Boolean(this.pendingMessage);
         checkout.addEventListener('click', () => this.checkout());
-        this.cartView.append(total, checkout);
+        summary.append(summaryHeading, total, shipping, checkout);
+        layout.append(itemList, summary);
+        this.cartView.appendChild(layout);
     }
 
     async checkout()
