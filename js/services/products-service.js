@@ -1,5 +1,12 @@
 let productService;
 
+// Shown on the home page in this order. Names must match the database.
+const featuredNames = [
+    'SZA - Ctrl Vinyl',
+    'The Smashing Pumpkins - Siamese Dream Vinyl',
+    'Clairo - Charm Vinyl'
+];
+
 class ProductService {
 
     latestSearch = 0;
@@ -175,18 +182,49 @@ class ProductService {
         const shouldRender = () => results.isConnected && searchId === this.latestSearch;
         const matches = this.findMatches();
         const isFiltered = Boolean(this.queryString() || this.searchText);
+        const rendered = await this.renderCards(results, matches, isFiltered, shouldRender);
+        if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
+    }
+
+    renderCards(target, products, isFiltered, shouldRender)
+    {
         const data = {
-            products: matches.map(product => ({ ...product, ...this.splitName(product.name) })),
-            noMatches: matches.length === 0 && isFiltered,
-            catalogEmpty: matches.length === 0 && !isFiltered
+            products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
+            noMatches: products.length === 0 && isFiltered,
+            catalogEmpty: products.length === 0 && !isFiltered
         };
 
-        const rendered = await templateBuilder.build('product', data, results.id, () => {
-            for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
+        return templateBuilder.build('product', data, target.id, () => {
+            for (const image of target.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
             this.enableButtons();
         }, shouldRender);
+    }
 
-        if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
+    async loadFeatured()
+    {
+        const target = document.getElementById('featured-records');
+        if (!target) return;
+
+        showCatalogStatus(target, 'Loading records…');
+        let rendered = false;
+
+        try
+        {
+            const { data: products } = await axios.get(`${config.baseUrl}/products`);
+            const featured = featuredNames
+                .map(name => products.find(product => product.name === name))
+                .filter(Boolean);
+            rendered = await this.renderCards(target, featured, false, () => target.isConnected);
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
+
+        if (!rendered && target.isConnected)
+        {
+            showCatalogStatus(target, 'Could not load featured records.', () => this.loadFeatured());
+        }
     }
 
     enableButtons()

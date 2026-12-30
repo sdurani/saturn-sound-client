@@ -106,7 +106,11 @@ async function loadHome()
     setCurrentPage('home');
     const isCurrent = () => currentPage === 'home';
     const mounted = await templateBuilder.build('home', {}, 'main', null, isCurrent);
-    if (!mounted && isCurrent())
+    if (mounted)
+    {
+        productService.loadFeatured();
+    }
+    else if (isCurrent())
     {
         showCatalogStatus(document.getElementById('main'), 'Could not open the home page.', loadHome);
     }

@@ -295,6 +295,30 @@ body:has(.hero)::before
     transform: translateX(12px) rotate(12deg);
 }
 
+.featured
+{
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 37px 16px;
+    margin-top: 111px;
+}
+
+.featured h2
+{
+    margin: 0;
+    font-size: 44px;
+    line-height: 53px;
+}
+
+.featured-list
+{
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+}
+
 @media (max-width: 1100px)
 {
     .hero
@@ -315,10 +339,27 @@ body:has(.hero)::before
         padding-block: 32px 48px;
     }
 
-    .hero
+    .hero,
+    .featured-list
     {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero
+    {
         gap: 40px;
+    }
+
+    .featured
+    {
+        gap: 20px 16px;
+        margin-top: 64px;
+    }
+
+    .featured h2
+    {
+        font-size: 34px;
+        line-height: 1.2;
     }
 }
 
