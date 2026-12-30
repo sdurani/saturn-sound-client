@@ -1286,6 +1286,14 @@ main:has(> .cart-page)
     border-radius: 14px;
     background: var(--saturn-card);
     overflow: hidden;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+/* The card lifts with a soft glow under the pointer or the keyboard. */
+.product:is(:hover, :has(:focus-visible)) .tile
+{
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(255, 244, 236, 0.85);
 }
 
 /* The sleeve sits a little left of centre, so a record can peek out on the right. */
@@ -1296,11 +1304,18 @@ main:has(> .cart-page)
     left: 16%;
     width: 68%;
     height: 68%;
+    transition: left 350ms ease;
 }
 
 .product.is-vinyl .photo
 {
     left: 11%;
+}
+
+/* The sleeve makes room, so more of the spinning record shows. */
+.product.is-vinyl:is(:hover, :has(:focus-visible)) .photo
+{
+    left: 4%;
 }
 
 .product .photo > img
@@ -1329,11 +1344,15 @@ main:has(> .cart-page)
     width: 68%;
     height: 68%;
     border-radius: 50%;
+    /* Two soft shines go round with the record, so you can see it turn. */
     background:
         radial-gradient(circle, var(--saturn-cloud) 0 2.5%, var(--saturn-lavender) 3% 17%, transparent 17.5%),
+        conic-gradient(transparent 30deg, rgba(255, 255, 255, 0.22) 60deg, transparent 90deg 210deg,
+            rgba(255, 255, 255, 0.22) 240deg, transparent 270deg),
         repeating-radial-gradient(circle, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 5px),
         #131116;
     transition: left 350ms ease;
+    animation: spin 4s linear infinite paused;
 }
 
 .product.is-vinyl .disc
@@ -1341,9 +1360,10 @@ main:has(> .cart-page)
     display: block;
 }
 
-.product:hover .disc
+.product:is(:hover, :has(:focus-visible)) .disc
 {
-    left: 30%;
+    left: 31%;
+    animation-play-state: running;
 }
 
 /* The description covers the card while the pointer is on the record's name. */
@@ -1483,10 +1503,22 @@ main:has(> .cart-page)
 @media (prefers-reduced-motion: reduce)
 {
     .disc,
+    .tile,
+    .product .photo,
     .blurb,
     .button-label
     {
         transition: none;
+    }
+
+    .disc
+    {
+        animation: none;
+    }
+
+    .product:is(:hover, :has(:focus-visible)) .tile
+    {
+        transform: none;
     }
 }
 
