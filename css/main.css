@@ -707,6 +707,7 @@ main > .content-form .cart-item
 
 .product
 {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -734,7 +735,6 @@ main > .content-form .cart-item
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 12px;
-    cursor: pointer;
 }
 
 .product .artist
@@ -764,33 +764,142 @@ main > .content-form .cart-item
     width:100%;
 }
 
-.product > .add-button
+/* Stretch the title link over the card, so the whole card is clickable. */
+.product h4 a
 {
-    margin-top: 14px;
+    text-decoration: none;
 }
 
-.product > .add-button.invisible
+.product h4 a::after
 {
-    display: none;
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    content: "";
 }
 
-.product > .add-button .btn
+.product h4 a:focus-visible
+{
+    outline: none;
+    box-shadow: none;
+}
+
+.product h4 a:focus-visible::after
+{
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
+}
+
+main:has(> .product-detail)
+{
+    display: block;
+    box-sizing: border-box;
+    max-width: 1440px;
+    height: auto;
+    margin: 0 auto;
+    padding: 26px var(--page-gutter) 72px;
+}
+
+.product-detail
+{
+    display: grid;
+    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+    align-items: start;
+    gap: 26px 64px;
+}
+
+.back-link
+{
+    grid-column: 1 / -1;
+    justify-self: start;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.back-link:hover
+{
+    text-decoration: underline;
+}
+
+.detail-cover
+{
+    display: flex;
+    justify-content: center;
+    padding: 8%;
+    border-radius: 24px;
+    background: var(--saturn-card);
+}
+
+.detail-cover img
 {
     width: 100%;
-    padding: 11px 20px;
-    border: 0;
-    border-radius: 999px;
-    background-color: var(--saturn-ink);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: normal;
-    text-transform: none;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 24px 48px rgba(88, 48, 110, 0.35);
+    cursor: pointer;
 }
 
-.product > .add-button .btn:hover
+.product-detail h1
 {
-    background-color: #36205a;
+    margin: 0;
+    font-size: 72px;
+    font-style: italic;
+    line-height: 1;
+    overflow-wrap: break-word;
+}
+
+.product-detail .artist
+{
+    margin: 6px 0 0;
+    font-size: 18px;
+}
+
+.product-detail .price
+{
+    margin: 22px 0 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 36px;
+}
+
+.product-detail .description
+{
+    margin: 25px 0 26px;
+    line-height: 1.5;
+}
+
+.product-detail .pill-button
+{
+    width: 100%;
+}
+
+@media (max-width: 1100px)
+{
+    .product-detail
+    {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 40px;
+    }
+
+    .product-detail h1
+    {
+        font-size: 52px;
+    }
+}
+
+@media (max-width: 760px)
+{
+    .product-detail
+    {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .product-detail h1
+    {
+        font-size: 44px;
+    }
 }
 
 .visible

@@ -4,6 +4,7 @@ let currentPage = 'home';
 function setCurrentPage(page)
 {
     currentPage = page;
+    window.scrollTo({ top: 0, behavior: 'instant' });
     highlightCurrentPage();
 }
 
@@ -142,6 +143,12 @@ async function loadShop()
             }
         });
     });
+}
+
+function showProduct(productId)
+{
+    setCurrentPage('product');
+    productService.loadProduct(productId);
 }
 
 function editProfile()

@@ -6,11 +6,8 @@
     {{#artist}}
     <p class="artist">{{artist}}</p>
     {{/artist}}
-    <h4>{{title}}</h4>
+    <h4><a href="#" onclick="showProduct({{productId}});return false;">{{title}}</a></h4>
     <p class="price">${{price}}</p>
-    <div class="add-button">
-        <button class="btn btn-success" aria-label="Add {{name}} to cart" onclick="cartService.addToCart({{productId}})">Add to cart</button>
-    </div>
 </div>
 {{/products}}
 

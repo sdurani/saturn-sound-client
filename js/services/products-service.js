@@ -196,7 +196,6 @@ class ProductService {
 
         return templateBuilder.build('product', data, target.id, () => {
             for (const image of target.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
-            this.enableButtons();
         }, shouldRender);
     }
 
@@ -227,22 +226,43 @@ class ProductService {
         }
     }
 
+    async loadProduct(productId)
+    {
+        const main = document.getElementById('main');
+        const loading = showCatalogStatus(main, 'Loading product…');
+        const isCurrent = () => loading.isConnected;
+        let rendered = false;
+
+        try
+        {
+            const { data: product } = await axios.get(`${config.baseUrl}/products/${productId}`);
+            const data = { ...product, ...this.splitName(product.name) };
+            rendered = await templateBuilder.build('product-detail', data, 'main', () => {
+                this.loadCover(main.querySelector('img[data-cover]'), product.imageUrl);
+                this.enableButtons();
+            }, isCurrent);
+        }
+        catch (error)
+        {
+            if (isCurrent() && error.response?.status === 404)
+            {
+                showCatalogStatus(main, 'This product is no longer available.');
+                return;
+            }
+            console.log(error);
+        }
+
+        if (!rendered && isCurrent())
+        {
+            showCatalogStatus(main, 'Could not load this product.', () => this.loadProduct(productId));
+        }
+    }
+
     enableButtons()
     {
-        const buttons = [...document.querySelectorAll(".add-button")];
-
-        if(userService.isLoggedIn())
-        {
-            buttons.forEach(button => {
-                button.classList.remove("invisible")
-            });
-        }
-        else
-        {
-            buttons.forEach(button => {
-                button.classList.add("invisible")
-            });
-        }
+        const loggedIn = userService.isLoggedIn();
+        document.querySelector('.add-button')?.classList.toggle('hidden', !loggedIn);
+        document.querySelector('.sign-in-button')?.classList.toggle('hidden', loggedIn);
     }
 
 }
