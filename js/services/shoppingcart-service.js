@@ -306,7 +306,7 @@ class ShoppingCartService {
                 const status = error.response?.status;
                 if (status === 400)
                 {
-                    this.checkoutMessage = 'Checkout was rejected. Review your shipping profile and reload your bag.';
+                    this.checkoutMessage = 'Checkout was rejected. Check your shipping address and reload your bag.';
                 }
                 else if (status === 401 || status === 403)
                 {
