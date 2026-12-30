@@ -5,6 +5,7 @@ class ProductService {
     latestSearch = 0;
     products = null;
     searchText = '';
+    sortOrder = 'newest';
 
 
     filter = {
@@ -63,6 +64,7 @@ class ProductService {
 
         image.addEventListener('error', showUnavailable, { once: true });
         image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
+        image.loading = 'lazy';
         image.src = `./images/products/${encodeURIComponent(fileName)}`;
     }
 
@@ -119,6 +121,39 @@ class ProductService {
         if (this.products) this.showResults();
     }
 
+    setSortOrder(order)
+    {
+        this.sortOrder = order;
+        if (this.products) this.showResults();
+    }
+
+    // The API returns every match, so the page can sort them itself.
+    sortProducts(products)
+    {
+        if (this.sortOrder === 'price-low') return [...products].sort((a, b) => a.price - b.price);
+        if (this.sortOrder === 'price-high') return [...products].sort((a, b) => b.price - a.price);
+        if (this.sortOrder === 'artist')
+        {
+            // Accessories have no artist, so they sort by their name.
+            const key = product => {
+                const { artist, title } = this.splitName(product.name);
+                return artist ? `${artist} ${title}` : title;
+            };
+            return [...products].sort((a, b) => key(a).localeCompare(key(b)));
+        }
+        return this.newestFirst(products);
+    }
+
+    showCount(products)
+    {
+        const count = document.getElementById('result-count');
+        if (!count) return;
+
+        const allRecords = products.every(product => product.categoryId !== 3);
+        const word = allRecords ? 'record' : 'item';
+        count.textContent = products.length === 1 ? `1 ${word}` : `${products.length} ${word}s`;
+    }
+
     // Ignore capital letters and accents, so "motorhead" finds "Motörhead".
     normalizeText(text)
     {
@@ -147,6 +182,7 @@ class ProductService {
 
         const searchId = ++this.latestSearch;
         this.products = null;
+        document.getElementById('result-count').textContent = '';
         // The first load fills the page. Later ones keep the filters in place.
         showLoading(results, isFirstLoad);
 
@@ -178,7 +214,8 @@ class ProductService {
 
         const searchId = ++this.latestSearch;
         const shouldRender = () => results.isConnected && searchId === this.latestSearch;
-        const matches = this.findMatches();
+        const matches = this.sortProducts(this.findMatches());
+        this.showCount(matches);
         const isFiltered = Boolean(this.queryString() || this.searchText);
         const rendered = await this.renderCards(results, matches, isFiltered, shouldRender);
         if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());

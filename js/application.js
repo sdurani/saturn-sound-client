@@ -213,7 +213,11 @@ async function loadHome()
 async function loadShop(view = 'all', { keepSearch = false } = {})
 {
     shopView = view;
-    if (!keepSearch) clearSearch();
+    if (!keepSearch)
+    {
+        clearSearch();
+        productService.sortOrder = 'newest';
+    }
 
     const reopen = () => loadShop(shopView, { keepSearch: true });
     setCurrentPage('shop', reopen);
@@ -231,6 +235,7 @@ async function loadShop(view = 'all', { keepSearch = false } = {})
     productService.resetFilters();
     productService.addCategoryFilter(category);
     showShopTitle();
+    document.getElementById('sort-select').value = productService.sortOrder;
 
     // The genre and color menus list every product, not only the current view.
     const categorySelect = document.getElementById('category-select');
@@ -348,6 +353,11 @@ function setSubcategory(control)
     productService.addSubcategoryFilter(control.value || other.value);
     productService.search();
 
+}
+
+function setSort(control)
+{
+    productService.setSortOrder(control.value);
 }
 
 function setPriceRange(control)
