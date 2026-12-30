@@ -1180,6 +1180,11 @@ main:has(> .cart-page)
     border-radius: 20px;
 }
 
+.free-note
+{
+    display: block;
+}
+
 .last-word
 {
     white-space: nowrap;
