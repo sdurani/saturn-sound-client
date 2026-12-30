@@ -1643,11 +1643,37 @@ main:has(> .sign-in-card)
 
 .footer-name
 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0 0 8px;
     font-family: var(--font-display);
     font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.03em;
+}
+
+.footer-name img
+{
+    width: 40px;
+    height: 40px;
+}
+
+.footer-made
+{
+    box-sizing: border-box;
+    max-width: 1440px;
+    margin: 32px auto 0;
+    padding: 20px var(--page-gutter) 0;
+    border-top: 1px solid rgba(247, 243, 255, 0.18);
+    font-size: 14px;
+    text-align: center;
+}
+
+.footer-made .heart
+{
+    color: var(--saturn-pink);
+    font-size: 17px;
 }
 
 .site-footer h2
