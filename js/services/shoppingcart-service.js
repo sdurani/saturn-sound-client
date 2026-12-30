@@ -11,6 +11,13 @@ class ShoppingCartService {
     placingOrder = false;
     focusControl = '';
     queuedAdds = [];
+    quote = null;
+    quoteVersion = 0;
+    quoteLoading = false;
+    quoteFailed = false;
+    discountCode = '';
+    codeDraft = '';
+    codeMessage = '';
     currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
     syncSession()
@@ -25,6 +32,8 @@ class ShoppingCartService {
             this.pendingMessage = '';
             this.checkoutMessage = '';
             this.queuedAdds = [];
+            this.resetQuote();
+            this.resetCode();
         }
         return session;
     }
@@ -33,6 +42,7 @@ class ShoppingCartService {
     {
         this.cart = { items: Object.values(data.items), total: data.total };
         this.cartReady = true;
+        this.resetQuote();
         this.updateCartDisplay();
     }
 
@@ -219,6 +229,68 @@ class ShoppingCartService {
 
         if (this.pendingMessage) this.disableCart();
         else this.restoreFocus();
+
+        if (!this.quote && !this.quoteLoading && !this.quoteFailed) this.refreshQuote();
+    }
+
+    // A changed bag needs a new price, so any answer still on its way is out of date.
+    resetQuote()
+    {
+        this.quote = null;
+        this.quoteVersion++;
+        this.quoteLoading = false;
+        this.quoteFailed = false;
+    }
+
+    resetCode()
+    {
+        this.discountCode = '';
+        this.codeDraft = '';
+        this.codeMessage = '';
+    }
+
+    // Asks the API what the bag costs with shipping, and with a discount code if there is one.
+    async refreshQuote(code = this.discountCode)
+    {
+        const version = ++this.quoteVersion;
+        this.quoteLoading = true;
+        this.quoteFailed = false;
+
+        try
+        {
+            const { data } = await axios.get(`${config.baseUrl}/orders/quote`, {
+                headers: userService.getHeader(),
+                params: code ? { code } : {}
+            });
+            if (version !== this.quoteVersion) return;
+
+            this.quote = data;
+            this.discountCode = data.discountCode ?? '';
+            if (!code) this.codeMessage = '';
+            else this.codeMessage = data.discountCode ? `${data.discountName} applied!` : "That code didn't work.";
+        }
+        catch (error)
+        {
+            if (version !== this.quoteVersion) return;
+
+            console.log(error);
+            this.quoteFailed = true;
+        }
+
+        this.quoteLoading = false;
+        this.showSummary();
+    }
+
+    // Redraws only the order summary, so the rest of the bag stays put.
+    showSummary()
+    {
+        const summary = this.cartView?.querySelector('.order-summary');
+        if (!summary) return;
+
+        const focused = summary.contains(document.activeElement);
+        summary.replaceWith(this.buildSummary());
+        if (this.pendingMessage) this.disableCart();
+        else if (focused) this.cartView.querySelector('.code-input, .remove-code')?.focus();
     }
 
     disableCart()
@@ -274,11 +346,92 @@ class ShoppingCartService {
         const summary = this.createElement('aside', 'order-summary');
         summary.append(
             this.createElement('h2', '', 'Order summary'),
-            this.buildSummaryRow('Subtotal', this.createElement('strong', '', this.currency.format(this.cart.total))),
-            this.buildSummaryRow('Shipping', this.createElement('span', '', 'Calculated at checkout')),
+            this.buildSummaryRow('Subtotal', this.createElement('strong', '', this.currency.format(this.cart.total)))
+        );
+
+        const { quote } = this;
+        if (quote?.discountCode)
+        {
+            const percent = Math.round(quote.discountRate * 100);
+            summary.append(this.buildSummaryRow(
+                `${quote.discountName} (${percent}%)`,
+                this.createElement('strong', '', `−${this.currency.format(quote.discountAmount)}`)
+            ));
+        }
+
+        summary.append(...this.buildShipping());
+        if (quote && quote.shippingAmount !== null)
+        {
+            const total = this.buildSummaryRow('Total', this.createElement('strong', '', this.currency.format(quote.total)));
+            total.classList.add('summary-total');
+            summary.append(total);
+        }
+
+        summary.append(
+            this.buildDiscountCode(),
             this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout())
         );
         return summary;
+    }
+
+    buildShipping()
+    {
+        const { quote } = this;
+        if (!quote)
+        {
+            const waiting = this.quoteFailed ? 'Calculated at checkout' : 'Working it out…';
+            return [this.buildSummaryRow('Shipping', this.createElement('span', '', waiting))];
+        }
+
+        const hasAddress = quote.shippingAmount !== null;
+        const row = hasAddress
+            ? this.buildSummaryRow(`Shipping · ${quote.shippingRegion}`,
+                this.createElement('strong', '', this.currency.format(quote.shippingAmount)))
+            : this.buildSummaryRow('Shipping', this.createElement('span', '', 'Needs your state'));
+        const link = this.createButton('link-button address-link',
+            hasAddress ? 'Change shipping address' : 'Add your shipping address', editProfile);
+        return [row, link];
+    }
+
+    buildDiscountCode()
+    {
+        const box = this.createElement('div', 'discount');
+
+        if (this.discountCode)
+        {
+            box.append(this.createButton('link-button remove-code', `Remove code ${this.discountCode}`, () => {
+                this.resetCode();
+                this.resetQuote();
+                this.showSummary();
+                this.refreshQuote();
+            }));
+        }
+        else
+        {
+            const form = this.createElement('form', 'code-form');
+            const input = this.createElement('input', 'code-input');
+            input.type = 'text';
+            input.placeholder = 'Discount code';
+            input.setAttribute('aria-label', 'Discount code');
+            input.autocomplete = 'off';
+            input.maxLength = 40;
+            input.value = this.codeDraft;
+            input.addEventListener('input', () => this.codeDraft = input.value);
+            const apply = this.createElement('button', 'code-apply', 'Apply');
+            apply.type = 'submit';
+            form.append(input, apply);
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const code = this.codeDraft.trim();
+                if (code) this.refreshQuote(code);
+            });
+            box.append(form);
+        }
+
+        const message = this.createElement('p', 'code-message', this.codeMessage);
+        message.setAttribute('role', 'status');
+        box.append(message);
+        return box;
     }
 
     buildSummaryRow(label, value)
@@ -299,6 +452,7 @@ class ShoppingCartService {
             'Placing your order…',
             () => axios.post(`${config.baseUrl}/orders`, undefined, {
                 headers: userService.getHeader(),
+                params: this.discountCode ? { code: this.discountCode } : {},
                 timeout: 15000
             }),
             response => {
@@ -306,6 +460,7 @@ class ShoppingCartService {
                     response.data.orderId <= 0) throw new Error('Missing order confirmation.');
 
                 this.setCart({ items: {}, total: 0 });
+                this.resetCode();
                 this.checkoutMessage = `Order #${response.data.orderId} placed.`;
             },
             async error => {
