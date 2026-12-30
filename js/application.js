@@ -141,6 +141,23 @@ function showImageDetailForm(product, imageUrl)
     templateBuilder.build('image-detail',imageDetail,'login')
 }
 
+function showLoading(target, fullPage = false)
+{
+    const loading = document.createElement('div');
+    loading.className = 'loading-screen';
+    loading.classList.toggle('full', fullPage);
+
+    const saturn = document.createElement('img');
+    saturn.src = './images/loading-saturn.svg';
+    saturn.alt = '';
+    const text = document.createElement('p');
+    text.textContent = 'Finding your records';
+
+    loading.append(saturn, text);
+    target.replaceChildren(loading);
+    return loading;
+}
+
 function showCatalogStatus(target, message, retry)
 {
     const notice = document.createElement('div');
@@ -183,7 +200,7 @@ async function loadShop()
 {
     setCurrentPage('shop', loadShop);
     const main = document.getElementById('main');
-    const loading = showCatalogStatus(main, 'Loading catalog…');
+    const loading = showLoading(main, true);
 
     const mounted = await templateBuilder.build('shop', {}, 'main', null, () => loading.isConnected);
     if (!mounted)

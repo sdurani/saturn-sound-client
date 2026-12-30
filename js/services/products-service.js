@@ -149,7 +149,8 @@ class ProductService {
 
         const searchId = ++this.latestSearch;
         this.products = null;
-        showCatalogStatus(results, 'Loading products…');
+        // The first load fills the page. Later ones keep the filters in place.
+        showLoading(results, Boolean(onProductsLoaded));
 
         try
         {
@@ -204,7 +205,7 @@ class ProductService {
         const target = document.getElementById('featured-records');
         if (!target) return;
 
-        showCatalogStatus(target, 'Loading records…');
+        showLoading(target);
         let rendered = false;
 
         try
@@ -229,7 +230,7 @@ class ProductService {
     async loadProduct(productId)
     {
         const main = document.getElementById('main');
-        const loading = showCatalogStatus(main, 'Loading product…');
+        const loading = showLoading(main, true);
         const isCurrent = () => loading.isConnected;
         let rendered = false;
 

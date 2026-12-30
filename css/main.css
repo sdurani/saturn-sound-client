@@ -465,6 +465,72 @@ main > .content
     overflow: visible;
 }
 
+.loading-screen
+{
+    display: grid;
+    grid-column: 1 / -1;
+    justify-items: center;
+    align-content: center;
+    gap: 24px;
+    padding: 48px 0;
+    /* Wait before appearing, so a fast load does not flash. */
+    animation: appear 250ms ease 250ms backwards;
+}
+
+.loading-screen img
+{
+    width: 110px;
+}
+
+.loading-screen p
+{
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-style: italic;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.loading-screen.full
+{
+    box-sizing: border-box;
+    min-height: calc(100vh - var(--header-height));
+    gap: 56px;
+    padding: 0 0 80px;
+}
+
+.loading-screen.full img
+{
+    width: 180px;
+}
+
+.loading-screen.full p
+{
+    font-size: 40px;
+}
+
+#main:has(.loading-screen.full)
+{
+    display: block;
+    height: auto;
+    margin-top: 0;
+    padding: 0;
+}
+
+#main:has(.loading-screen.full) > :not(.loading-screen, #catalog-results)
+{
+    display: none;
+}
+
+@keyframes appear
+{
+    from
+    {
+        opacity: 0;
+    }
+}
+
 .catalog-empty
 {
     grid-column: 1 / -1;

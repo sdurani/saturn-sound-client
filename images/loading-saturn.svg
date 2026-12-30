@@ -1,0 +1,22 @@
+<svg viewBox="0 0 180 132" xmlns="http://www.w3.org/2000/svg" fill="#24133f">
+  <style>
+    .star { animation: twinkle 2.4s ease-in-out infinite; }
+    .second { animation-delay: -0.6s; }
+    .third { animation-delay: -1.2s; }
+    .fourth { animation-delay: -1.8s; }
+
+    @keyframes twinkle { 50% { opacity: 0.35; } }
+
+    @media (prefers-reduced-motion: reduce) { .star { animation: none; } }
+  </style>
+
+  <!-- Planet and ring -->
+  <circle cx="90" cy="74" r="38"/>
+  <ellipse cx="90" cy="74" rx="76" ry="22" transform="rotate(-20 90 74)" fill="none" stroke="#24133f" stroke-width="4"/>
+
+  <!-- Stars -->
+  <g class="star"><path fill="#fff8f5" d="M158 5q3 12 14 15-11 3-14 15-3-12-14-15 11-3 14-15z"/></g>
+  <g class="star second"><path fill-opacity=".3" d="M24 18q1.7 7.3 8 9-6.3 1.7-8 9-1.7-7.3-8-9 6.3-1.7 8-9z"/></g>
+  <g class="star third"><path fill="#fff8f5" fill-opacity=".5" d="M16 103q2.3 9.7 11 12-8.7 2.3-11 12-2.3-9.7-11-12 8.7-2.3 11-12z"/></g>
+  <g class="star fourth"><path fill-opacity=".25" d="M162 110q1.7 7.3 8 9-6.3 1.7-8 9-1.7-7.3-8-9 6.3-1.7 8-9z"/></g>
+</svg>
