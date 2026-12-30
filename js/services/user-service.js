@@ -86,28 +86,9 @@ class UserService {
             () => this.currentUser === session);
     }
 
-    register (username, password, confirm)
+    register(username, password, confirmPassword)
     {
-        const url = `${config.baseUrl}/register`;
-        const register = {
-            username: username,
-            password: password,
-            confirmPassword: confirm,
-            role: 'USER'
-        };
-
-        axios.post(url, register)
-             .then(response => {
-                 console.log(response.data)
-             })
-            .catch(error => {
-
-                const data = {
-                    error: "User registration failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
+        return axios.post(`${config.baseUrl}/register`, { username, password, confirmPassword, role: 'USER' });
     }
 
     async authenticate(username, password)

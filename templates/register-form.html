@@ -1,0 +1,17 @@
+<form id="register-form" class="sign-in-card" onsubmit="register(event)">
+    <h1>Create account</h1>
+
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" maxlength="50" pattern=".*\S.*" title="Enter a username." required>
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="new-password" required>
+
+    <label for="confirm-password">Confirm password</label>
+    <input type="password" id="confirm-password" name="confirmPassword" autocomplete="new-password" required>
+
+    <p class="form-error"></p>
+    <button type="submit" class="btn pill-button">Create account</button>
+
+    <p class="account-switch">Already have an account? <a href="#" onclick="showLoginForm(openAfterSignIn);return false;">Sign in</a></p>
+</form>

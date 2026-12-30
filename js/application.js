@@ -19,15 +19,25 @@ function highlightCurrentPage()
     }
 }
 
-async function showLoginForm(openNext = reopenLastPage)
+function showLoginForm(openNext = reopenLastPage)
 {
     openAfterSignIn = openNext;
-    setCurrentPage('login');
-    const isCurrent = () => currentPage === 'login';
-    const mounted = await templateBuilder.build('login-form', {}, 'main', null, isCurrent);
+    openAccountPage('login');
+}
+
+function showRegisterForm()
+{
+    openAccountPage('register');
+}
+
+async function openAccountPage(page)
+{
+    setCurrentPage(page);
+    const isCurrent = () => currentPage === page;
+    const mounted = await templateBuilder.build(`${page}-form`, {}, 'main', null, isCurrent);
     if (!mounted && isCurrent())
     {
-        showCatalogStatus(document.getElementById('main'), 'Could not open the sign-in page.', () => showLoginForm(openNext));
+        showCatalogStatus(document.getElementById('main'), 'Could not open this page.', () => openAccountPage(page));
     }
 }
 
@@ -36,25 +46,75 @@ function hideModalForm()
     templateBuilder.clear('login');
 }
 
-async function login(event)
+function login(event)
+{
+    const { username, password } = event.currentTarget.elements;
+
+    return submitAccountForm(
+        event,
+        'Signing in…',
+        () => userService.authenticate(username.value, password.value),
+        error => {
+            if (error.response?.status !== 401) return 'Sign-in is unavailable. Try again.';
+
+            password.value = '';
+            password.focus();
+            return 'Incorrect username or password. Try again.';
+        }
+    );
+}
+
+function register(event)
+{
+    const { username, password, confirmPassword } = event.currentTarget.elements;
+    const name = username.value.trim();
+    let accountCreated = false;
+
+    return submitAccountForm(
+        event,
+        'Creating account…',
+        async () => {
+            if (password.value !== confirmPassword.value) throw new Error('Passwords do not match.');
+
+            await userService.register(name, password.value, confirmPassword.value);
+            accountCreated = true;
+            return userService.authenticate(name, password.value);
+        },
+        error => {
+            if (accountCreated) return 'Your account was created, but sign-in failed. Use the Sign in link below.';
+            if (password.value !== confirmPassword.value)
+            {
+                confirmPassword.focus();
+                return error.message;
+            }
+            if (error.response?.status !== 400) return 'Could not create your account. Try again.';
+
+            username.focus();
+            return 'That username is already taken. Try another one.';
+        }
+    );
+}
+
+// Both account forms sign the shopper in, then open the page they wanted.
+async function submitAccountForm(event, busyText, getUser, getErrorMessage)
 {
     event.preventDefault();
 
     const form = event.currentTarget;
+    const page = currentPage;
+    const isCurrent = () => form.isConnected && currentPage === page;
+    const errorMessage = form.querySelector('.form-error');
     const submit = form.querySelector('button[type="submit"]');
     if (submit.disabled) return;
 
-    const isCurrent = () => form.isConnected && currentPage === 'login';
-    const errorMessage = form.querySelector('#login-error');
-    const username = form.elements.username.value;
-    const password = form.elements.password.value;
+    const submitText = submit.textContent;
     submit.disabled = true;
-    submit.textContent = 'Signing in…';
+    submit.textContent = busyText;
     errorMessage.textContent = '';
 
     try
     {
-        const user = await userService.authenticate(username, password);
+        const user = await getUser();
         if (!isCurrent()) return;
 
         userService.startSession(user);
@@ -62,23 +122,12 @@ async function login(event)
     }
     catch (error)
     {
-        if (!isCurrent()) return;
-
-        if (error.response?.status === 401)
-        {
-            errorMessage.textContent = 'Incorrect username or password. Try again.';
-            form.elements.password.value = '';
-            form.elements.password.focus();
-        }
-        else
-        {
-            errorMessage.textContent = 'Sign-in is unavailable. Try again.';
-        }
+        if (isCurrent()) errorMessage.textContent = getErrorMessage(error);
     }
     finally
     {
         submit.disabled = false;
-        submit.textContent = 'Sign in';
+        submit.textContent = submitText;
     }
 }
 
