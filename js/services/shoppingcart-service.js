@@ -202,7 +202,9 @@ class ShoppingCartService {
         if (!this.cartView?.isConnected || !userService.isLoggedIn() ||
             this.cartSession !== userService.getCurrentUser()) return;
 
-        this.cartView.replaceChildren(this.createElement('h1', 'page-title', 'Your bag'));
+        const heading = this.createElement('div', 'cart-heading');
+        heading.append(this.createElement('h1', 'page-title', 'Your bag'));
+        this.cartView.replaceChildren(heading);
 
         if (!this.cartReady)
         {
@@ -221,7 +223,7 @@ class ShoppingCartService {
 
         const itemList = this.createElement('section', 'cart-items');
         for (const item of this.cart.items) itemList.append(this.buildItem(item));
-        itemList.append(this.createButton('link-button', 'Empty bag', () => this.clearCart()));
+        heading.append(this.createButton('link-button', 'Empty bag', () => this.clearCart()));
 
         const layout = this.createElement('div', 'cart-layout');
         layout.append(itemList, this.buildSummary());

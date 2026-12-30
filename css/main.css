@@ -909,6 +909,14 @@ main:has(> .cart-page)
     padding: 36px var(--page-gutter) 48px;
 }
 
+.cart-heading
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 24px;
+}
+
 .cart-layout,
 .cart-message
 {
