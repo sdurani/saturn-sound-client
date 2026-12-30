@@ -1,15 +1,24 @@
 {{#products}}
-<div class="product">
-    <div class="photo">
-        <img data-cover="{{imageUrl}}" alt="{{name}}">
+<article class="product {{kind}}">
+    <div class="tile">
+        <span class="disc" aria-hidden="true"></span>
+        <div class="photo">
+            <img data-cover="{{imageUrl}}" alt="{{name}}">
+        </div>
+        <p class="blurb" id="blurb-{{productId}}">{{description}}</p>
+        <a class="tile-link" href="#" tabindex="-1" aria-hidden="true" onclick="showProduct({{productId}});return false;"></a>
+        <button type="button" class="bag-button" title="Add to bag" onclick="cartService.addToCart({{productId}}, this)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+            <span class="button-label" role="status"></span>
+            <span class="visually-hidden">Add {{title}} to bag</span>
+        </button>
     </div>
-    {{#artist}}
-    <p class="artist">{{artist}}</p>
-    {{/artist}}
-    <h4><a href="#" onclick="showProduct({{productId}});return false;">{{title}}</a></h4>
+    <h4><a href="#" aria-describedby="blurb-{{productId}}" onclick="showProduct({{productId}});return false;">
+        {{#artist}}<span class="artist">{{artist}}</span>{{/artist}}
+        <span class="title">{{title}}</span>
+    </a></h4>
     <p class="price">${{price}}</p>
-    <button type="button" class="btn pill-button card-button" onclick="cartService.addToCart({{productId}}, this)">Add to cart</button>
-</div>
+</article>
 {{/products}}
 
 {{#noMatches}}

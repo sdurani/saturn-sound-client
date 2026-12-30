@@ -191,10 +191,18 @@ class ProductService {
         if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
     }
 
+    // Records already say what they are by their sleeve, so the card drops "Vinyl" from the title.
+    cardData(product)
+    {
+        const { artist, title } = this.splitName(product.name);
+        const isVinyl = product.categoryId === 1;
+        return { ...product, artist, title: isVinyl ? title.replace(/ Vinyl(?=$| \()/, '') : title, kind: isVinyl ? 'is-vinyl' : '' };
+    }
+
     renderCards(target, products, isFiltered, shouldRender)
     {
         const data = {
-            products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
+            products: products.map(product => this.cardData(product)),
             noMatches: products.length === 0 && isFiltered,
             catalogEmpty: products.length === 0 && !isFiltered
         };

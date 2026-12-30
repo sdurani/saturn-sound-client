@@ -85,7 +85,7 @@ class ShoppingCartService {
         }
 
         return this.runCartRequest(
-            'Adding to cart…',
+            'Adding to bag…',
             () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
@@ -93,25 +93,33 @@ class ShoppingCartService {
                 this.showAdded(button);
             },
             () => {
-                this.setAddButton(button, 'Add to cart');
-                templateBuilder.append('error', { error: 'Add to cart failed.' }, 'errors');
+                this.resetAddButton(button);
+                templateBuilder.append('error', { error: 'Add to bag failed.' }, 'errors');
             }
         );
     }
 
+    // Cards have an icon button with a label that opens beside it. The product page has a text button.
     setAddButton(button, text)
     {
         clearTimeout(button.addedTimer);
-        button.textContent = text;
+        const label = button.querySelector('.button-label');
+        (label ?? button).textContent = text;
+        button.classList.toggle('open', Boolean(label && text));
         button.disabled = false;
         button.classList.remove('added');
     }
 
+    resetAddButton(button)
+    {
+        this.setAddButton(button, button.querySelector('.button-label') ? '' : 'Add to bag');
+    }
+
     showAdded(button)
     {
-        this.setAddButton(button, 'Added to cart ✓');
+        this.setAddButton(button, button.querySelector('.button-label') ? 'Added to bag' : 'Added to bag ✓');
         button.classList.add('added');
-        button.addedTimer = setTimeout(() => this.setAddButton(button, 'Add to cart'), 2000);
+        button.addedTimer = setTimeout(() => this.resetAddButton(button), 2000);
     }
 
     updateQuantity(productId, quantity)
@@ -151,12 +159,12 @@ class ShoppingCartService {
 
         this.cartReady = false;
         return this.runCartRequest(
-            'Loading cart…',
+            'Loading your bag…',
             () => this.getCart(),
             response => this.setCart(response.data),
             () => {
                 this.cartReady = false;
-                templateBuilder.append('error', { error: 'Load cart failed.' }, 'errors');
+                templateBuilder.append('error', { error: 'Could not load your bag.' }, 'errors');
             }
         );
     }
@@ -178,18 +186,18 @@ class ShoppingCartService {
         if (!this.cartView?.isConnected || !userService.isLoggedIn() ||
             this.cartSession !== userService.getCurrentUser()) return;
 
-        this.cartView.replaceChildren(this.createElement('h1', 'page-title', 'Your cart'));
+        this.cartView.replaceChildren(this.createElement('h1', 'page-title', 'Your bag'));
 
         if (!this.cartReady)
         {
             if (this.pendingMessage) this.showCartMessage(this.pendingMessage);
-            else this.showCartMessage('Could not load your cart.', 'Retry', () => this.loadCart());
+            else this.showCartMessage('Could not load your bag.', 'Retry', () => this.loadCart());
             return;
         }
 
         if (!this.cart.items.length)
         {
-            this.showCartMessage('Your cart is empty.', 'Shop vinyl', loadShop);
+            this.showCartMessage('Your bag is empty.', 'Shop vinyl', loadShop);
             return;
         }
 
@@ -197,7 +205,7 @@ class ShoppingCartService {
 
         const itemList = this.createElement('section', 'cart-items');
         for (const item of this.cart.items) itemList.append(this.buildItem(item));
-        itemList.append(this.createButton('link-button', 'Clear cart', () => this.clearCart()));
+        itemList.append(this.createButton('link-button', 'Empty bag', () => this.clearCart()));
 
         const layout = this.createElement('div', 'cart-layout');
         layout.append(itemList, this.buildSummary());
@@ -298,7 +306,7 @@ class ShoppingCartService {
                 const status = error.response?.status;
                 if (status === 400)
                 {
-                    this.checkoutMessage = 'Checkout was rejected. Review your shipping profile and reload your cart.';
+                    this.checkoutMessage = 'Checkout was rejected. Review your shipping profile and reload your bag.';
                 }
                 else if (status === 401 || status === 403)
                 {
@@ -317,7 +325,7 @@ class ShoppingCartService {
                     {
                         if (userService.getCurrentUser() === session)
                         {
-                            templateBuilder.append('error', { error: 'Load cart failed.' }, 'errors');
+                            templateBuilder.append('error', { error: 'Could not load your bag.' }, 'errors');
                         }
                     }
                 }
@@ -329,13 +337,13 @@ class ShoppingCartService {
     clearCart()
     {
         return this.runCartRequest(
-            'Clearing cart…',
+            'Emptying your bag…',
             () => axios.delete(`${config.baseUrl}/cart`, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);
             },
-            () => templateBuilder.append('error', { error: 'Empty cart failed.' }, 'errors')
+            () => templateBuilder.append('error', { error: 'Could not empty your bag.' }, 'errors')
         );
     }
 
