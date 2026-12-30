@@ -1749,6 +1749,30 @@ main:has(> .sign-in-card)
     pointer-events: none;
 }
 
+.sparkle
+{
+    position: fixed;
+    z-index: 2000;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    animation: sparkle 850ms ease-in forwards;
+}
+
+@keyframes sparkle
+{
+    from
+    {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    to
+    {
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.2) rotate(90deg);
+    }
+}
+
 .site-footer
 {
     margin-top: 64px;

@@ -133,6 +133,7 @@ class ShoppingCartService {
     {
         this.setAddButton(button, button.querySelector('.button-label') ? 'Added to bag' : 'Added to bag ✓');
         button.classList.add('added');
+        window.sparkleBurst?.(button);
         button.addedTimer = setTimeout(() => this.resetAddButton(button), 2000);
     }
 
