@@ -8,6 +8,7 @@
     {{/artist}}
     <h4><a href="#" onclick="showProduct({{productId}});return false;">{{title}}</a></h4>
     <p class="price">${{price}}</p>
+    <button type="button" class="btn pill-button card-button" onclick="cartService.addToCart({{productId}}, this)">Add to cart</button>
 </div>
 {{/products}}
 

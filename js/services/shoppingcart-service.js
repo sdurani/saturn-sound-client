@@ -56,20 +56,28 @@ class ShoppingCartService {
             if (userService.getCurrentUser() === session)
             {
                 this.pendingMessage = '';
-                const nextProduct = this.queuedAdds.shift();
-                if (nextProduct === undefined) this.renderCart();
-                else this.addToCart(nextProduct);
+                const nextAdd = this.queuedAdds.shift();
+                if (nextAdd) this.addToCart(nextAdd.productId, nextAdd.button);
+                else this.renderCart();
             }
         }
     }
 
-    addToCart(productId)
+    addToCart(productId, button)
     {
         this.syncSession();
-        if (!userService.isLoggedIn()) return;
+        if (!userService.isLoggedIn())
+        {
+            showLoginForm();
+            return;
+        }
+
+        this.setAddButton(button, 'Adding…');
+        button.disabled = true;
+
         if (this.pendingMessage)
         {
-            this.queuedAdds.push(productId);
+            this.queuedAdds.push({ productId, button });
             return;
         }
 
@@ -79,9 +87,28 @@ class ShoppingCartService {
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);
+                this.showAdded(button);
             },
-            () => templateBuilder.append('error', { error: 'Add to cart failed.' }, 'errors')
+            () => {
+                this.setAddButton(button, 'Add to cart');
+                templateBuilder.append('error', { error: 'Add to cart failed.' }, 'errors');
+            }
         );
+    }
+
+    setAddButton(button, text)
+    {
+        clearTimeout(button.addedTimer);
+        button.textContent = text;
+        button.disabled = false;
+        button.classList.remove('added');
+    }
+
+    showAdded(button)
+    {
+        this.setAddButton(button, 'Added to cart ✓');
+        button.classList.add('added');
+        button.addedTimer = setTimeout(() => this.setAddButton(button, 'Add to cart'), 2000);
     }
 
     updateQuantity(productId, quantity)

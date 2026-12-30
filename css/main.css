@@ -262,6 +262,14 @@ body:has(.hero)::before
     background-color: #36205a;
 }
 
+.pill-button.added,
+.pill-button.added:hover
+{
+    color: var(--saturn-ink);
+    background-color: var(--saturn-cream);
+    box-shadow: inset 0 0 0 1px var(--saturn-outline);
+}
+
 .hero-art
 {
     position: relative;
@@ -791,6 +799,18 @@ main > .content-form .cart-item
     box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
 }
 
+/* Sit above the stretched link, so a click adds instead of opening the product. */
+.product .card-button
+{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 14px;
+    padding-inline: 12px;
+    font-size: 15px;
+}
+
 main:has(> .product-detail)
 {
     display: block;
@@ -916,7 +936,7 @@ main:has(> .product-detail)
 {
     display: flex;
     justify-content: center;
-    position: absolute;
+    position: fixed;
     top: 0;
     background-color: #777777aa;
     width: 100vw;
@@ -932,7 +952,9 @@ main:has(> .product-detail)
 
 #errors
 {
-    position: absolute;
+    position: fixed;
+    top: 0;
+    z-index: 1001;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
