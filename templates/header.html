@@ -4,11 +4,11 @@
 </a>
 
 <nav aria-label="Main">
-    <a href="#" onclick="loadHome();return false;">Shop</a>
+    <a href="#" data-page="shop" onclick="loadHome();return false;">Shop</a>
     {{#loggedin}}
-    <a href="#" onclick="editProfile();return false;">Profile</a>
+    <a href="#" data-page="profile" onclick="editProfile();return false;">Profile</a>
     <a href="#" onclick="userService.logout();return false;">Sign out</a>
-    <a href="#" onclick="showCart();return false;">Cart <span id="cart-items"></span></a>
+    <a href="#" data-page="cart" onclick="showCart();return false;">Cart <span id="cart-items"></span></a>
     {{/loggedin}}
     {{#loggedout}}
     <a href="#" onclick="showLoginForm();return false;">Sign in</a>

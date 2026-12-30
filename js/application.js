@@ -1,4 +1,20 @@
 
+let currentPage = 'shop';
+
+function setCurrentPage(page)
+{
+    currentPage = page;
+    highlightCurrentPage();
+}
+
+function highlightCurrentPage()
+{
+    for (const link of document.querySelectorAll('header [data-page]'))
+    {
+        link.classList.toggle('current', link.dataset.page === currentPage);
+    }
+}
+
 function showLoginForm()
 {
     templateBuilder.build('login-form', {}, 'login');
@@ -87,6 +103,7 @@ function showCatalogStatus(target, message, retry)
 
 async function loadHome()
 {
+    setCurrentPage('shop');
     const main = document.getElementById('main');
     const loading = showCatalogStatus(main, 'Loading catalog…');
 
@@ -145,6 +162,7 @@ function saveProfile()
 
 function showCart()
 {
+    setCurrentPage('cart');
     cartService.loadCartPage();
 }
 

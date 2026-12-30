@@ -79,7 +79,10 @@ class UserService {
 
         const session = this.currentUser;
         templateBuilder.build('header', user, 'header-user',
-            () => cartService?.updateCartDisplay(),
+            () => {
+                highlightCurrentPage();
+                cartService?.updateCartDisplay();
+            },
             () => this.currentUser === session);
     }
 

@@ -13,7 +13,7 @@ class ProfileService
             .then(response => {
                 if (isCurrentSession())
                 {
-                    templateBuilder.build('profile', response.data, 'main', null, isCurrentSession);
+                    templateBuilder.build('profile', response.data, 'main', () => setCurrentPage('profile'), isCurrentSession);
                 }
             })
             .catch(() => {
