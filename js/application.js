@@ -138,7 +138,9 @@ function showImageDetailForm(product, imageUrl)
         imageUrl: imageUrl
     };
 
-    templateBuilder.build('image-detail',imageDetail,'login')
+    templateBuilder.build('image-detail', imageDetail, 'login', () => {
+        document.querySelector('.image-preview .btn-close').focus();
+    });
 }
 
 function showLoading(target, fullPage = false, message = 'Finding your records')
@@ -325,6 +327,10 @@ function closeError(control)
         control.click();
     },3000);
 }
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideModalForm();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
 
