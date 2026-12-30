@@ -2,25 +2,22 @@ let templateBuilder = {};
 
 class TemplateBuilder
 {
-    build(templateName, value, target, callback, shouldRender)
+    async build(templateName, value, target, callback, shouldRender)
     {
-        axios.get(`templates/${templateName}.html`)
-            .then(response => {
-                if (shouldRender && !shouldRender()) return;
+        try
+        {
+            const response = await axios.get(`templates/${templateName}.html`);
+            if (shouldRender && !shouldRender()) return false;
 
-                try
-                {
-                    const template = response.data;
-                    const html = Mustache.render(template, value);
-                    document.getElementById(target).innerHTML = html;
-
-                    if(callback) callback();
-                }
-                catch(e)
-                {
-                    console.log(e);
-                }
-            })
+            document.getElementById(target).innerHTML = Mustache.render(response.data, value);
+            if (callback) callback();
+            return true;
+        }
+        catch (error)
+        {
+            console.log(error);
+            return false;
+        }
     }
 
     clear(target)

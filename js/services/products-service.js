@@ -84,7 +84,7 @@ class ProductService {
         this.clearSubcategoryFilter();
     }
 
-    search(onProductsLoaded)
+    async search(onProductsLoaded)
     {
         const results = document.getElementById('catalog-results');
         if (!results) return;
@@ -93,44 +93,40 @@ class ProductService {
         const shouldRender = () => results.isConnected && searchId === this.latestSearch;
         const query = this.queryString();
         const url = `${config.baseUrl}/products${query}`;
+        showCatalogStatus(results, 'Loading products…');
 
-        axios.get(url)
-             .then(response => {
-                 if (!results.isConnected) return;
+        try
+        {
+            const { data: products } = await axios.get(url);
+            if (!results.isConnected) return;
 
-                 const products = response.data;
-                 onProductsLoaded?.(products);
-                 if (!shouldRender()) return;
+            onProductsLoaded?.(products);
+            if (!shouldRender()) return;
 
-                 const data = {
-                     products,
-                     noMatches: products.length === 0 && Boolean(query),
-                     catalogEmpty: products.length === 0 && !query
-                 };
+            const data = {
+                products,
+                noMatches: products.length === 0 && Boolean(query),
+                catalogEmpty: products.length === 0 && !query
+            };
 
-                 data.products.forEach(product => {
-                     console.log(product)
+            for (const product of products)
+            {
+                if (!this.hasPhoto(product.imageUrl)) product.imageUrl = 'no-image.jpg';
+            }
 
-                     if(!this.hasPhoto(product.imageUrl))
-                     {
-                         product.imageUrl = "no-image.jpg";
-                     }
-                 })
+            const rendered = await templateBuilder.build('product', data, results.id, this.enableButtons, shouldRender);
+            if (rendered) return;
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
 
-                 templateBuilder.build('product', data, results.id, this.enableButtons, shouldRender);
-
-             })
-            .catch(error => {
-                if (!shouldRender()) return;
-
-                console.log(error);
-
-                const data = {
-                    error: "Searching products failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
+        if (shouldRender())
+        {
+            const retry = onProductsLoaded ? loadHome : () => this.search();
+            showCatalogStatus(results, 'Could not load products.', retry);
+        }
     }
 
     enableButtons()

@@ -62,21 +62,53 @@ function showImageDetailForm(product, imageUrl)
     templateBuilder.build('image-detail',imageDetail,'login')
 }
 
-function loadHome()
+function showCatalogStatus(target, message, retry)
 {
-    templateBuilder.build('home', {}, 'main', () => {
-        productService.resetFilters();
-        const categorySelect = document.getElementById('category-select');
-        const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
-        productService.search(products => {
-            if (!categorySelect.isConnected) return;
-            loadPriceFilters(products);
-            categoriesRequest.then(categories => {
-                if (categorySelect.isConnected && categories)
-                {
-                    loadGenreAndColorFilters(products, categories, categorySelect.value);
-                }
-            });
+    const notice = document.createElement('div');
+    notice.className = 'catalog-empty';
+    const text = document.createElement('p');
+    text.setAttribute('role', 'status');
+    text.textContent = message;
+    notice.appendChild(text);
+
+    if (retry)
+    {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-secondary';
+        button.textContent = 'Retry';
+        button.addEventListener('click', retry);
+        notice.appendChild(button);
+    }
+
+    target.replaceChildren(notice);
+    return notice;
+}
+
+async function loadHome()
+{
+    const main = document.getElementById('main');
+    const loading = showCatalogStatus(main, 'Loading catalog…');
+
+    const mounted = await templateBuilder.build('home', {}, 'main', null, () => loading.isConnected);
+    if (!mounted)
+    {
+        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadHome);
+        return;
+    }
+
+    productService.resetFilters();
+    const categorySelect = document.getElementById('category-select');
+    const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
+    productService.search(products => {
+        if (!categorySelect.isConnected) return;
+        loadPriceFilters(products);
+        categoriesRequest.then(categories => {
+            if (categorySelect.isConnected && categories)
+            {
+                loadGenreAndColorFilters(products, categories, categorySelect.value);
+                categorySelect.disabled = false;
+            }
         });
     });
 }
