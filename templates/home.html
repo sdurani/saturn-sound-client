@@ -1,38 +1,35 @@
 <h1 class="page-title">Shop vinyl</h1>
 <div class="filter-box">
-    <h3>Filter</h3>
-
-    <div class="form-floating mb-3">
-        <select name="" id="category-select" class="form-select" disabled
-            onchange="setCategory(this)"
-        >
-            <option value="0">Show All</option>
-        </select>
+    <div class="filter">
         <label for="category-select">Category</label>
-    </div>
-    <div>
-        <label for="min-price" class="form-label">Minimum Price: <span id="min-price-display">$0</span></label>
-        <input type="range" class="form-range" id="min-price" min="0" max="1" value="0" disabled oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
-    </div>
-    <div>
-        <label for="max-price" class="form-label">Maximum Price: <span id="max-price-display">No limit</span></label>
-        <input type="range" class="form-range" id="max-price" min="0" max="1" value="1" disabled aria-valuetext="No limit" oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
+        <select id="category-select" class="form-select" disabled onchange="setCategory(this)">
+            <option value="0">All categories</option>
+        </select>
     </div>
 
-    <div class="form-floating mb-3">
-        <select name="" id="subcategory-select" class="form-select" disabled
-                onchange="setSubcategory(this)"
-        >
-            <option value="">Show All</option>
+    <div class="filter">
+        <label for="price-select">Price</label>
+        <select id="price-select" class="form-select" onchange="setPriceRange(this)">
+            <option value="">Any price</option>
+            <option value="0-24.99">Under $25</option>
+            <option value="25-49.99">$25 to $49.99</option>
+            <option value="50-99.99">$50 to $99.99</option>
+            <option value="100-">$100 and up</option>
         </select>
+    </div>
+
+    <div class="filter">
         <label for="subcategory-select">Genre</label>
+        <select id="subcategory-select" class="form-select" disabled onchange="setSubcategory(this)">
+            <option value="">All genres</option>
+        </select>
     </div>
 
-    <div class="form-floating mb-3">
-        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
-            <option value="">Show All</option>
-        </select>
+    <div class="filter">
         <label for="color-select">Color</label>
+        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
+            <option value="">All colors</option>
+        </select>
     </div>
 </div>
 <div id="catalog-results" class="content"></div>

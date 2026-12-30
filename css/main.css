@@ -8,6 +8,8 @@
     --saturn-peach: #ffdcc4;
     --saturn-surface: rgba(255, 247, 250, 0.72);
     --saturn-border: rgba(36, 19, 63, 0.22);
+    --saturn-cream: #fff8f5;
+    --saturn-outline: #6b5a86;
     --saturn-card: rgba(255, 255, 255, 0.43);
     --header-height: 96px;
     --page-gutter: 80px;
@@ -212,54 +214,59 @@ main:has(#catalog-results)
 
 main:has(#catalog-results) > .filter-box
 {
-    box-sizing: border-box;
-    width: auto;
+    display: grid;
+    gap: 24px;
     align-self: start;
     position: sticky;
     top: 20px;
-    padding: 22px;
-    border: 1px solid var(--saturn-border);
-    border-radius: 24px;
-    background: var(--saturn-surface);
-    box-shadow: 0 14px 30px rgba(36, 19, 63, 0.1);
-    backdrop-filter: blur(12px);
+    box-sizing: border-box;
+    width: auto;
+    padding: 24px;
+    border-radius: 20px;
+    background: var(--saturn-card);
 }
 
-main:has(#catalog-results) > .filter-box h3
+.filter label
 {
-    margin: 0 0 20px;
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+.filter .form-select
+{
+    height: 44px;
+    padding-block: 0;
+    padding-left: 16px;
+    border: 1px solid var(--saturn-outline);
+    border-radius: 999px;
     color: var(--saturn-ink);
-    font-size: 1.25rem;
+    background-color: var(--saturn-cream);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-main:has(#catalog-results) .form-floating,
-main:has(#catalog-results) .form-range
+.filter .form-select:not(:disabled):hover
 {
-    margin-bottom: 18px !important;
+    border-color: var(--saturn-ink);
+    box-shadow: 0 0 0 1px var(--saturn-ink);
 }
 
-main:has(#catalog-results) .form-select
+/* Bootstrap hides the outline on focused selects, so restore ours. */
+.filter .form-select:not(:disabled):focus-visible
 {
-    border-color: var(--saturn-border);
-    border-radius: 14px;
-    color: var(--saturn-ink);
-    background-color: rgba(255, 250, 251, 0.88);
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
 }
 
-main:has(#catalog-results) .form-select:disabled,
-main:has(#catalog-results) .form-range:disabled
+.filter .form-select:disabled
 {
-    opacity: 0.58;
+    opacity: 0.55;
     cursor: not-allowed;
-}
-
-main:has(#catalog-results) .form-range
-{
-    accent-color: var(--saturn-ink);
-}
-
-main #min-price .slider-selection {
-    background: #BABABA;
 }
 
 main > .content

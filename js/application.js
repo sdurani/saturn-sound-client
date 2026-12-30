@@ -119,7 +119,6 @@ async function loadHome()
     const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
     productService.search(products => {
         if (!categorySelect.isConnected) return;
-        loadPriceFilters(products);
         categoriesRequest.then(categories => {
             if (categorySelect.isConnected && categories)
             {
@@ -190,27 +189,10 @@ function setSubcategory(control)
 
 }
 
-function previewPriceRange(control)
-{
-    const min = document.getElementById('min-price');
-    const max = document.getElementById('max-price');
-    if (min.valueAsNumber > max.valueAsNumber)
-    {
-        control.value = control === min ? max.value : min.value;
-    }
-
-    const noMaximum = max.value === max.max;
-    const maxLabel = noMaximum ? 'No limit' : `$${max.value}`;
-    document.getElementById('min-price-display').textContent = `$${min.value}`;
-    document.getElementById('max-price-display').textContent = maxLabel;
-    max.setAttribute('aria-valuetext', maxLabel);
-
-    return { minPrice: min.value, maxPrice: noMaximum ? '' : max.value };
-}
-
 function setPriceRange(control)
 {
-    const { minPrice, maxPrice } = previewPriceRange(control);
+    // Option values look like "25-49.99". A missing side means no limit.
+    const [minPrice, maxPrice = ''] = control.value.split('-');
     productService.addMinPriceFilter(minPrice);
     productService.addMaxPriceFilter(maxPrice);
     productService.search();
