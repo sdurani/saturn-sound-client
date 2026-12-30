@@ -131,7 +131,10 @@ class ShoppingCartService {
         return this.runCartRequest(
             'Updating quantity…',
             () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
-            response => this.setCart(response.data),
+            response => {
+                this.setCart(response.data);
+                showToast('Updated successfully');
+            },
             () => templateBuilder.append('error', { error: 'Quantity update failed. Try again.' }, 'errors')
         );
     }
@@ -142,7 +145,10 @@ class ShoppingCartService {
         return this.runCartRequest(
             'Removing item…',
             () => axios.delete(url, { headers: userService.getHeader() }),
-            response => this.setCart(response.data),
+            response => {
+                this.setCart(response.data);
+                showToast('Removed successfully');
+            },
             () => templateBuilder.append('error', { error: 'Remove failed. Try again.' }, 'errors')
         );
     }
@@ -342,6 +348,7 @@ class ShoppingCartService {
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);
+                showToast('Bag emptied successfully');
             },
             () => templateBuilder.append('error', { error: 'Could not empty your bag.' }, 'errors')
         );

@@ -1615,6 +1615,28 @@ main:has(> .sign-in-card)
     font-weight: 500;
 }
 
+.bag-toast
+{
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 1001;
+    padding: 14px 24px;
+    border-radius: 999px;
+    color: var(--saturn-cloud);
+    background: var(--saturn-ink);
+    box-shadow: 0 10px 24px rgba(33, 26, 69, 0.3);
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.bag-toast:not(.open)
+{
+    opacity: 0;
+    pointer-events: none;
+}
+
 .site-footer
 {
     margin-top: 64px;
