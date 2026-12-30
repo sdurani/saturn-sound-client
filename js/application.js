@@ -171,6 +171,11 @@ function clearCart()
     cartService.loadCartPage();
 }
 
+function setSearchText(control)
+{
+    productService.setSearchText(control.value);
+}
+
 function setCategory(control)
 {
     productService.addCategoryFilter(control.value);

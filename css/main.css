@@ -235,7 +235,7 @@ main:has(#catalog-results) > .filter-box
     line-height: 18px;
 }
 
-.filter .form-select
+.filter :is(.form-select, .form-control)
 {
     height: 44px;
     padding-block: 0;
@@ -245,25 +245,34 @@ main:has(#catalog-results) > .filter-box
     color: var(--saturn-ink);
     background-color: var(--saturn-cream);
     font-size: 14px;
-    cursor: pointer;
     transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.filter .form-select:not(:disabled):hover
+.filter .form-select
+{
+    cursor: pointer;
+}
+
+.filter .form-control::placeholder
+{
+    color: #756a80;
+}
+
+.filter :is(.form-select, .form-control):not(:disabled):hover
 {
     border-color: var(--saturn-ink);
     box-shadow: 0 0 0 1px var(--saturn-ink);
 }
 
-/* Bootstrap hides the outline on focused selects, so restore ours. */
-.filter .form-select:not(:disabled):focus-visible
+/* Bootstrap hides the outline on focused fields, so restore ours. */
+.filter :is(.form-select, .form-control):not(:disabled):focus-visible
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
     box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
 }
 
-.filter .form-select:disabled
+.filter :is(.form-select, .form-control):disabled
 {
     opacity: 0.55;
     cursor: not-allowed;

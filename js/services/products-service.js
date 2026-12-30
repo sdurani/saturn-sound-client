@@ -3,6 +3,8 @@ let productService;
 class ProductService {
 
     latestSearch = 0;
+    products = null;
+    searchText = '';
 
 
     filter = {
@@ -108,6 +110,29 @@ class ProductService {
         this.clearMinPriceFilter();
         this.clearMaxPriceFilter();
         this.clearSubcategoryFilter();
+        this.searchText = '';
+    }
+
+    setSearchText(text)
+    {
+        this.searchText = text.trim();
+        // While a request is loading, its results will use the new text.
+        if (this.products) this.showResults();
+    }
+
+    // Ignore capital letters and accents, so "motorhead" finds "Motörhead".
+    normalizeText(text)
+    {
+        return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    }
+
+    findMatches()
+    {
+        const words = this.normalizeText(this.searchText).split(/\s+/);
+        return this.products.filter(product => {
+            const name = this.normalizeText(product.name);
+            return words.every(word => name.includes(word));
+        });
     }
 
     async search(onProductsLoaded)
@@ -116,41 +141,52 @@ class ProductService {
         if (!results) return;
 
         const searchId = ++this.latestSearch;
-        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
-        const query = this.queryString();
-        const url = `${config.baseUrl}/products${query}`;
+        this.products = null;
         showCatalogStatus(results, 'Loading products…');
 
         try
         {
-            const { data: products } = await axios.get(url);
+            const { data: products } = await axios.get(`${config.baseUrl}/products${this.queryString()}`);
             if (!results.isConnected) return;
 
             onProductsLoaded?.(products);
-            if (!shouldRender()) return;
+            if (searchId !== this.latestSearch) return;
 
-            const data = {
-                products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
-                noMatches: products.length === 0 && Boolean(query),
-                catalogEmpty: products.length === 0 && !query
-            };
-
-            const rendered = await templateBuilder.build('product', data, results.id, () => {
-                for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
-                this.enableButtons();
-            }, shouldRender);
-            if (rendered) return;
+            this.products = products;
+            await this.showResults();
         }
         catch (error)
         {
             console.log(error);
+            if (results.isConnected && searchId === this.latestSearch)
+            {
+                const retry = onProductsLoaded ? loadHome : () => this.search();
+                showCatalogStatus(results, 'Could not load products.', retry);
+            }
         }
+    }
 
-        if (shouldRender())
-        {
-            const retry = onProductsLoaded ? loadHome : () => this.search();
-            showCatalogStatus(results, 'Could not load products.', retry);
-        }
+    async showResults()
+    {
+        const results = document.getElementById('catalog-results');
+        if (!results) return;
+
+        const searchId = ++this.latestSearch;
+        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
+        const matches = this.findMatches();
+        const isFiltered = Boolean(this.queryString() || this.searchText);
+        const data = {
+            products: matches.map(product => ({ ...product, ...this.splitName(product.name) })),
+            noMatches: matches.length === 0 && isFiltered,
+            catalogEmpty: matches.length === 0 && !isFiltered
+        };
+
+        const rendered = await templateBuilder.build('product', data, results.id, () => {
+            for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
+            this.enableButtons();
+        }, shouldRender);
+
+        if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
     }
 
     enableButtons()
