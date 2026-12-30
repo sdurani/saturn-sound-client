@@ -1,40 +1,11 @@
-<h1 class="page-title">Shop vinyl</h1>
-<div class="filter-box">
-    <div class="filter">
-        <label for="search-text">Search</label>
-        <input type="search" id="search-text" class="form-control" placeholder="Artist or title" autocomplete="off" oninput="setSearchText(this)">
+<section class="hero">
+    <div>
+        <h1>Vinyl in orbit.</h1>
+        <p>Records for your next listening session.</p>
+        <button type="button" class="btn pill-button" onclick="loadShop()">Shop vinyl</button>
     </div>
-
-    <div class="filter">
-        <label for="category-select">Category</label>
-        <select id="category-select" class="form-select" disabled onchange="setCategory(this)">
-            <option value="0">All categories</option>
-        </select>
+    <div class="hero-art">
+        <div class="hero-record"></div>
+        <img src="./images/saturn-cover.png" alt="Album cover with Saturn above glowing clouds">
     </div>
-
-    <div class="filter">
-        <label for="price-select">Price</label>
-        <select id="price-select" class="form-select" onchange="setPriceRange(this)">
-            <option value="">Any price</option>
-            <option value="0-24.99">Under $25</option>
-            <option value="25-49.99">$25 to $49.99</option>
-            <option value="50-99.99">$50 to $99.99</option>
-            <option value="100-">$100 and up</option>
-        </select>
-    </div>
-
-    <div class="filter">
-        <label for="subcategory-select">Genre</label>
-        <select id="subcategory-select" class="form-select" disabled onchange="setSubcategory(this)">
-            <option value="">All genres</option>
-        </select>
-    </div>
-
-    <div class="filter">
-        <label for="color-select">Color</label>
-        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
-            <option value="">All colors</option>
-        </select>
-    </div>
-</div>
-<div id="catalog-results" class="content"></div>
+</section>

@@ -160,7 +160,7 @@ class ProductService {
             console.log(error);
             if (results.isConnected && searchId === this.latestSearch)
             {
-                const retry = onProductsLoaded ? loadHome : () => this.search();
+                const retry = onProductsLoaded ? loadShop : () => this.search();
                 showCatalogStatus(results, 'Could not load products.', retry);
             }
         }

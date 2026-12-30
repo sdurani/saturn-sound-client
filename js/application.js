@@ -1,5 +1,5 @@
 
-let currentPage = 'shop';
+let currentPage = 'home';
 
 function setCurrentPage(page)
 {
@@ -103,14 +103,25 @@ function showCatalogStatus(target, message, retry)
 
 async function loadHome()
 {
+    setCurrentPage('home');
+    const isCurrent = () => currentPage === 'home';
+    const mounted = await templateBuilder.build('home', {}, 'main', null, isCurrent);
+    if (!mounted && isCurrent())
+    {
+        showCatalogStatus(document.getElementById('main'), 'Could not open the home page.', loadHome);
+    }
+}
+
+async function loadShop()
+{
     setCurrentPage('shop');
     const main = document.getElementById('main');
     const loading = showCatalogStatus(main, 'Loading catalog…');
 
-    const mounted = await templateBuilder.build('home', {}, 'main', null, () => loading.isConnected);
+    const mounted = await templateBuilder.build('shop', {}, 'main', null, () => loading.isConnected);
     if (!mounted)
     {
-        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadHome);
+        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadShop);
         return;
     }
 
