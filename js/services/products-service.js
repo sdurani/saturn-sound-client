@@ -117,7 +117,6 @@ class ProductService {
         this.clearMinPriceFilter();
         this.clearMaxPriceFilter();
         this.clearSubcategoryFilter();
-        this.searchText = '';
     }
 
     setSearchText(text)
@@ -142,7 +141,13 @@ class ProductService {
         });
     }
 
-    async search(onProductsLoaded)
+    async getAllProducts()
+    {
+        const { data: products } = await axios.get(`${config.baseUrl}/products`);
+        return products;
+    }
+
+    async search(isFirstLoad = false)
     {
         const results = document.getElementById('catalog-results');
         if (!results) return;
@@ -150,15 +155,12 @@ class ProductService {
         const searchId = ++this.latestSearch;
         this.products = null;
         // The first load fills the page. Later ones keep the filters in place.
-        showLoading(results, Boolean(onProductsLoaded));
+        showLoading(results, isFirstLoad);
 
         try
         {
             const { data: products } = await axios.get(`${config.baseUrl}/products${this.queryString()}`);
-            if (!results.isConnected) return;
-
-            onProductsLoaded?.(products);
-            if (searchId !== this.latestSearch) return;
+            if (!results.isConnected || searchId !== this.latestSearch) return;
 
             this.products = products;
             await this.showResults();
@@ -168,7 +170,9 @@ class ProductService {
             console.log(error);
             if (results.isConnected && searchId === this.latestSearch)
             {
-                const retry = onProductsLoaded ? loadShop : () => this.search();
+                const retry = isFirstLoad
+                    ? () => loadShop(shopView, { keepSearch: true })
+                    : () => this.search();
                 showCatalogStatus(results, 'Could not load products.', retry);
             }
         }
@@ -210,7 +214,7 @@ class ProductService {
 
         try
         {
-            const { data: products } = await axios.get(`${config.baseUrl}/products`);
+            const products = await this.getAllProducts();
             const featured = featuredNames
                 .map(name => products.find(product => product.name === name))
                 .filter(Boolean);

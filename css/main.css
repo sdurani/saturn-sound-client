@@ -12,11 +12,27 @@
     --saturn-cream: #fbf9ff;
     --saturn-outline: #6a628f;
     --saturn-card: rgba(255, 255, 255, 0.42);
-    --header-height: 96px;
+    --header-height: 84px;
     --page-gutter: 40px;
     --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
     --font-body: "Instrument Sans", system-ui, sans-serif;
     --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+@media (max-width: 1180px)
+{
+    :root
+    {
+        --header-height: 118px;
+    }
+}
+
+@media (max-width: 700px)
+{
+    :root
+    {
+        --header-height: 164px;
+    }
 }
 
 @media (max-width: 1100px)
@@ -123,10 +139,23 @@ button:not(:disabled):active,
 
 header
 {
+    color: var(--saturn-cloud);
+    background: var(--saturn-ink);
+}
+
+header a,
+header a:hover
+{
+    color: var(--saturn-cloud);
+    text-decoration: none;
+}
+
+.header-bar
+{
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
+    gap: 0 32px;
     box-sizing: border-box;
     max-width: 1440px;
     min-height: var(--header-height);
@@ -134,57 +163,204 @@ header
     padding: 0 var(--page-gutter);
 }
 
-header a
-{
-    text-decoration: none;
-}
-
 header .brand
 {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    min-height: 44px;
     font-family: var(--font-display);
-    font-size: 28px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
 }
 
 header .brand img
 {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
 }
 
 header nav
 {
     display: flex;
-    gap: 8px;
+    gap: 24px;
 }
 
 header nav a
 {
-    padding: 10px 14px;
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 500;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 header nav a:is(:hover, .current)
 {
+    border-bottom-color: var(--saturn-pink);
+}
+
+.site-search
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 240px;
+    height: 42px;
+    margin: 0 0 0 auto;
+    padding: 0 14px;
+    border: 1px solid rgba(247, 243, 255, 0.28);
+    border-radius: 999px;
+    background: rgba(247, 243, 255, 0.1);
+    transition: width 300ms ease, background-color 300ms ease;
+}
+
+.site-search:focus-within
+{
+    width: 320px;
+    color: var(--saturn-ink);
+    background: var(--saturn-cloud);
+    box-shadow: 0 0 0 3px var(--saturn-lavender);
+}
+
+.site-search svg
+{
+    flex-shrink: 0;
+}
+
+.site-search input
+{
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    background: transparent;
+    font-size: 14px;
+}
+
+/* The pill around the box shows the focus ring. */
+.site-search input:focus-visible
+{
+    outline: 0;
+    box-shadow: none;
+}
+
+.site-search input::placeholder
+{
+    color: inherit;
+    opacity: 0.75;
+}
+
+.account-links
+{
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sign-out
+{
+    margin-right: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.sign-out:hover
+{
     text-decoration: underline;
 }
 
-@media (max-width: 760px)
+.icon-link
 {
-    header
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+}
+
+.icon-link:is(:hover, .current)
+{
+    background: rgba(247, 243, 255, 0.14);
+}
+
+.bag-count
+{
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    color: var(--saturn-ink);
+    background: var(--saturn-pink);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.bag-count:empty
+{
+    display: none;
+}
+
+/* Below this width the category links get their own row. */
+@media (max-width: 1180px)
+{
+    .header-bar
     {
-        flex-direction: column;
-        justify-content: center;
-        padding-top: 12px;
+        padding-block: 10px 0;
     }
 
-    header nav a
+    header nav
     {
-        padding-inline: 10px;
+        order: 1;
+        width: 100%;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 700px)
+{
+    .header-bar
+    {
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .site-search,
+    .site-search:focus-within
+    {
+        order: 1;
+        width: 100%;
+        margin: 0;
+    }
+
+    header nav
+    {
+        order: 2;
+        gap: 20px;
+    }
+
+    header .brand
+    {
+        gap: 8px;
+        font-size: 20px;
+    }
+
+    header .brand img
+    {
+        width: 32px;
+        height: 32px;
     }
 }
 
@@ -192,7 +368,6 @@ main
 {
     display: grid;
     grid-template-columns: 350px auto;
-    margin-top: 15px;
     height: 87vh;
 }
 

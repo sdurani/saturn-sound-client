@@ -345,7 +345,7 @@ class ShoppingCartService {
         if (!badge) return;
 
         const count = this.cart.items.reduce((total, item) => total + item.quantity, 0);
-        badge.textContent = count ? `(${count})` : '';
+        badge.textContent = count || '';
     }
 
     buildItem(item)

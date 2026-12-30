@@ -1,17 +1,43 @@
-<a class="brand" href="#" onclick="loadHome();return false;">
-    <img src="./images/logo.svg" alt="">
-    <span>Saturn Sound</span>
-</a>
+<div class="header-bar">
+    <a class="brand" href="#" onclick="loadHome();return false;">
+        <img src="./images/logo.svg" alt="">
+        <span>Saturn Sound</span>
+    </a>
 
-<nav aria-label="Main">
-    <a href="#" data-page="shop" onclick="loadShop();return false;">Shop</a>
-    {{#loggedin}}
-    <a href="#" data-page="profile" onclick="editProfile();return false;">Profile</a>
-    <a href="#" onclick="userService.logout();return false;">Sign out</a>
-    <a href="#" data-page="cart" onclick="showCart();return false;">Cart <span id="cart-items"></span></a>
-    {{/loggedin}}
-    {{#loggedout}}
-    <a href="#" data-page="login" onclick="showLoginForm();return false;">Sign in</a>
-    <a href="#" onclick="showLoginForm(showCart);return false;">Cart</a>
-    {{/loggedout}}
-</nav>
+    <nav aria-label="Main">
+        <a href="#" data-view="new" onclick="loadShop('new');return false;">New in</a>
+        <a href="#" data-view="vinyl" onclick="loadShop('vinyl');return false;">Vinyl</a>
+        <a href="#" data-view="cds" onclick="loadShop('cds');return false;">CDs</a>
+        <a href="#" data-view="accessories" onclick="loadShop('accessories');return false;">Accessories</a>
+    </nav>
+
+    <form class="site-search" role="search" onsubmit="submitSearch(event)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="search-text" aria-label="Search by name" placeholder="Search records" autocomplete="off" oninput="setSearchText(this)">
+    </form>
+
+    <div class="account-links">
+        {{#loggedin}}
+        <a class="sign-out" href="#" onclick="userService.logout();return false;">Sign out</a>
+        <a class="icon-link" href="#" data-page="profile" title="Profile" onclick="editProfile();return false;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>
+            <span class="visually-hidden">Profile</span>
+        </a>
+        <a class="icon-link" href="#" data-page="cart" title="Cart" onclick="showCart();return false;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+            <span class="visually-hidden">Cart</span>
+            <span id="cart-items" class="bag-count"></span>
+        </a>
+        {{/loggedin}}
+        {{#loggedout}}
+        <a class="icon-link" href="#" data-page="login" title="Sign in" onclick="showLoginForm();return false;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>
+            <span class="visually-hidden">Sign in</span>
+        </a>
+        <a class="icon-link" href="#" title="Cart" onclick="showLoginForm(showCart);return false;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+            <span class="visually-hidden">Cart</span>
+        </a>
+        {{/loggedout}}
+    </div>
+</div>

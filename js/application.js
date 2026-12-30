@@ -1,5 +1,15 @@
 
+// The header links open the shop on one of these views.
+const shopViews = {
+    all: { title: 'Shop all', category: '0' },
+    new: { title: 'New in', category: '0' },
+    vinyl: { title: 'Vinyl', category: '1' },
+    cds: { title: 'CDs', category: '2' },
+    accessories: { title: 'Accessories', category: '3' }
+};
+
 let currentPage = 'home';
+let shopView = 'all';
 let reopenLastPage = loadHome;
 let openAfterSignIn = loadHome;
 
@@ -13,9 +23,11 @@ function setCurrentPage(page, reopen)
 
 function highlightCurrentPage()
 {
-    for (const link of document.querySelectorAll('header [data-page]'))
+    for (const link of document.querySelectorAll('header [data-page], header [data-view]'))
     {
-        link.classList.toggle('current', link.dataset.page === currentPage);
+        const { page, view } = link.dataset;
+        const current = view ? currentPage === 'shop' && view === shopView : page === currentPage;
+        link.classList.toggle('current', current);
     }
 }
 
@@ -198,32 +210,55 @@ async function loadHome()
     }
 }
 
-async function loadShop()
+async function loadShop(view = 'all', { keepSearch = false } = {})
 {
-    setCurrentPage('shop', loadShop);
+    shopView = view;
+    if (!keepSearch) clearSearch();
+
+    const reopen = () => loadShop(shopView, { keepSearch: true });
+    setCurrentPage('shop', reopen);
     const main = document.getElementById('main');
     const loading = showLoading(main, true);
 
     const mounted = await templateBuilder.build('shop', {}, 'main', null, () => loading.isConnected);
     if (!mounted)
     {
-        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadShop);
+        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', reopen);
         return;
     }
 
+    const { category } = shopViews[shopView];
     productService.resetFilters();
+    productService.addCategoryFilter(category);
+    showShopTitle();
+
+    // The genre and color menus list every product, not only the current view.
     const categorySelect = document.getElementById('category-select');
     const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
-    productService.search(products => {
-        if (!categorySelect.isConnected) return;
-        categoriesRequest.then(categories => {
-            if (categorySelect.isConnected && categories)
-            {
-                loadGenreAndColorFilters(products, categories, categorySelect.value);
-                categorySelect.disabled = false;
-            }
-        });
-    });
+    Promise.all([categoriesRequest, productService.getAllProducts()])
+        .then(([categories, products]) => {
+            if (!categorySelect.isConnected || !categories) return;
+
+            categorySelect.value = category;
+            loadGenreAndColorFilters(products, categories, category);
+            categorySelect.disabled = false;
+        })
+        .catch(error => console.log(error));
+
+    productService.search(true);
+}
+
+function showShopTitle()
+{
+    document.getElementById('shop-title').textContent = shopViews[shopView].title;
+    highlightCurrentPage();
+}
+
+function clearSearch()
+{
+    productService.searchText = '';
+    const input = document.getElementById('search-text');
+    if (input) input.value = '';
 }
 
 function showProduct(productId)
@@ -286,10 +321,19 @@ function showCart()
 function setSearchText(control)
 {
     productService.setSearchText(control.value);
+    if (currentPage !== 'shop' && control.value.trim()) loadShop('all', { keepSearch: true });
+}
+
+function submitSearch(event)
+{
+    event.preventDefault();
+    if (currentPage !== 'shop') loadShop('all', { keepSearch: true });
 }
 
 function setCategory(control)
 {
+    shopView = Object.keys(shopViews).find(view => view !== 'new' && shopViews[view].category === control.value) ?? 'all';
+    showShopTitle();
     productService.addCategoryFilter(control.value);
     productService.addSubcategoryFilter(updateSubcategoryControls(control.value));
     productService.search();
