@@ -141,7 +141,7 @@ function showImageDetailForm(product, imageUrl)
     templateBuilder.build('image-detail',imageDetail,'login')
 }
 
-function showLoading(target, fullPage = false)
+function showLoading(target, fullPage = false, message = 'Finding your records')
 {
     const loading = document.createElement('div');
     loading.className = 'loading-screen';
@@ -151,7 +151,7 @@ function showLoading(target, fullPage = false)
     saturn.src = './images/loading-saturn.svg';
     saturn.alt = '';
     const text = document.createElement('p');
-    text.textContent = 'Finding your records';
+    text.textContent = message;
 
     loading.append(saturn, text);
     target.replaceChildren(loading);
@@ -232,32 +232,47 @@ function showProduct(productId)
 
 function editProfile()
 {
+    setCurrentPage('profile');
     profileService.loadProfile();
 }
 
-function saveProfile()
+async function saveProfile(event)
 {
-    const firstName = document.getElementById("firstName").value;
-    const lastName = document.getElementById("lastName").value;
-    const phone = document.getElementById("phone").value;
-    const email = document.getElementById("email").value;
-    const address = document.getElementById("address").value;
-    const city = document.getElementById("city").value;
-    const state = document.getElementById("state").value;
-    const zip = document.getElementById("zip").value;
+    event.preventDefault();
 
-    const profile = {
-        firstName,
-        lastName,
-        phone,
-        email,
-        address,
-        city,
-        state,
-        zip
+    const form = event.currentTarget;
+    const errorMessage = form.querySelector('.form-error');
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+
+    const setButton = (text, saved = false) => {
+        submit.textContent = text;
+        submit.classList.toggle('added', saved);
     };
 
-    profileService.updateProfile(profile);
+    clearTimeout(submit.savedTimer);
+    const hadFocus = document.activeElement === submit;
+    submit.disabled = true;
+    setButton('Saving…');
+    errorMessage.textContent = '';
+
+    try
+    {
+        await profileService.updateProfile(Object.fromEntries(new FormData(form)));
+        setButton('Saved ✓', true);
+        submit.savedTimer = setTimeout(() => setButton('Save changes'), 2000);
+    }
+    catch
+    {
+        setButton('Save changes');
+        errorMessage.textContent = 'Could not save your profile. Try again.';
+    }
+    finally
+    {
+        submit.disabled = false;
+        // Disabling a button drops its keyboard focus, so give it back.
+        if (hadFocus && document.activeElement === document.body) submit.focus();
+    }
 }
 
 function showCart()

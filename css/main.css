@@ -571,41 +571,83 @@ main > .content
     }
 }
 
-main:has(> .content-form)
+main:has(> .profile-card)
 {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    max-width: 1150px;
+    display: block;
+    box-sizing: border-box;
+    max-width: calc(800px + 2 * var(--page-gutter));
     height: auto;
-    min-height: calc(100vh - var(--header-height));
     margin: 0 auto;
-    padding: 28px 32px 48px;
+    padding: 36px var(--page-gutter) 48px;
 }
 
-main:has(> .content-form) > .filter-box
+.profile-card
 {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0 20px;
+    margin-top: 36px;
+    padding: 40px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.52);
 }
 
-main > .content-form
+.field
+{
+    grid-column: span 3;
+}
+
+.field.address,
+.profile-actions
+{
+    grid-column: 1 / -1;
+}
+
+.field:is(.city, .region)
+{
+    grid-column: span 2;
+}
+
+.profile-actions
 {
     display: flex;
-    flex-direction: column;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 24px;
-    border: 1px solid var(--saturn-border);
-    border-radius: 24px;
-    background: var(--saturn-surface);
-    box-shadow: 0 14px 30px rgba(36, 19, 63, 0.1);
-    backdrop-filter: blur(12px);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 9px;
+}
+
+.profile-actions .pill-button
+{
+    min-width: 170px;
+}
+
+.profile-actions .form-error
+{
+    margin: 0;
 }
 
 @media (max-width: 760px)
 {
-    main:has(> .content-form)
+    .profile-card
     {
-        padding: 20px 16px 36px;
+        padding: 24px;
+    }
+
+    .field,
+    .field.city
+    {
+        grid-column: 1 / -1;
+    }
+
+    .field.region
+    {
+        grid-column: span 3;
+    }
+
+    .profile-actions .pill-button
+    {
+        width: 100%;
     }
 }
 
@@ -1080,7 +1122,7 @@ main:has(> .sign-in-card)
     text-align: center;
 }
 
-.sign-in-card label
+:is(.sign-in-card, .profile-card) label
 {
     display: block;
     margin-bottom: 7px;
@@ -1089,7 +1131,7 @@ main:has(> .sign-in-card)
     line-height: 20px;
 }
 
-.sign-in-card input
+:is(.sign-in-card, .profile-card) input
 {
     box-sizing: border-box;
     width: 100%;

@@ -2,49 +2,37 @@ let profileService;
 
 class ProfileService
 {
-    loadProfile()
+    async loadProfile()
     {
-        if (!userService.isLoggedIn()) return;
-
         const session = userService.getCurrentUser();
-        const isCurrentSession = () => userService.getCurrentUser() === session;
-        const url = `${config.baseUrl}/profile`;
-        return axios.get(url, { headers: userService.getHeader() })
-            .then(response => {
-                if (isCurrentSession())
-                {
-                    templateBuilder.build('profile', response.data, 'main', () => setCurrentPage('profile'), isCurrentSession);
-                }
-            })
-            .catch(() => {
-                if (isCurrentSession())
-                {
-                    templateBuilder.append('error', { error: 'Load profile failed.' }, 'errors');
-                }
-            });
+        const main = document.getElementById('main');
+        const loading = showLoading(main, true, 'Finding your profile');
+        const isCurrent = () => loading.isConnected && userService.getCurrentUser() === session;
+        let rendered = false;
+
+        try
+        {
+            const { data: profile } = await axios.get(`${config.baseUrl}/profile`, { headers: userService.getHeader() });
+            rendered = await templateBuilder.build('profile', {}, 'main', () => {
+                // Set values here, because the template would cut off text at a quote mark.
+                for (const input of main.querySelectorAll('.field input')) input.value = profile[input.name];
+            }, isCurrent);
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
+
+        if (!rendered && isCurrent())
+        {
+            showCatalogStatus(main, 'Could not load your profile.', () => this.loadProfile());
+        }
     }
 
     updateProfile(profile)
     {
-        if (!userService.isLoggedIn()) return;
-
-        const session = userService.getCurrentUser();
-        const url = `${config.baseUrl}/profile`;
-        return axios.put(url, profile, { headers: userService.getHeader() })
-            .then(() => {
-                if (userService.getCurrentUser() === session)
-                {
-                    templateBuilder.append('message', { message: 'The profile has been updated.' }, 'errors');
-                }
-            })
-            .catch(() => {
-                if (userService.getCurrentUser() === session)
-                {
-                    templateBuilder.append('error', { error: 'Save profile failed.' }, 'errors');
-                }
-            });
+        return axios.put(`${config.baseUrl}/profile`, profile, { headers: userService.getHeader() });
     }
-
 }
 
 document.addEventListener("DOMContentLoaded", () => {
