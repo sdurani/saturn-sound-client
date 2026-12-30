@@ -3,6 +3,7 @@ let productService;
 class ProductService {
 
     photos = [];
+    latestSearch = 0;
 
 
     filter = {
@@ -85,18 +86,27 @@ class ProductService {
 
     search(onProductsLoaded)
     {
+        const results = document.getElementById('catalog-results');
+        if (!results) return;
+
+        const searchId = ++this.latestSearch;
+        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
         const query = this.queryString();
         const url = `${config.baseUrl}/products${query}`;
 
         axios.get(url)
              .then(response => {
+                 if (!results.isConnected) return;
+
                  const products = response.data;
+                 onProductsLoaded?.(products);
+                 if (!shouldRender()) return;
+
                  const data = {
                      products,
                      noMatches: products.length === 0 && Boolean(query),
                      catalogEmpty: products.length === 0 && !query
                  };
-                 onProductsLoaded?.(data.products);
 
                  data.products.forEach(product => {
                      console.log(product)
@@ -107,10 +117,12 @@ class ProductService {
                      }
                  })
 
-                 templateBuilder.build('product', data, 'content', this.enableButtons);
+                 templateBuilder.build('product', data, results.id, this.enableButtons, shouldRender);
 
              })
             .catch(error => {
+                if (!shouldRender()) return;
+
                 console.log(error);
 
                 const data = {
