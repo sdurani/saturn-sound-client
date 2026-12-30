@@ -40,20 +40,6 @@ class UserService {
         }
     }
 
-    getHeaders()
-    {
-        const headers = {
-            'Content-Type': 'application/json'
-        }
-
-        if(this.currentUser.token)
-        {
-            headers.Authorization = `Bearer ${this.currentUser.token}`;
-        }
-
-        return headers;
-    }
-
     getUserName()
     {
         return this.isLoggedIn() ? this.currentUser.username : '';

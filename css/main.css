@@ -1080,11 +1080,6 @@ main:has(> .product-detail)
     }
 }
 
-.visible
-{
-    display: block;
-}
-
 .hidden
 {
     display: none !important;

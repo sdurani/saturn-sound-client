@@ -283,12 +283,6 @@ function showCart()
     cartService.loadCartPage();
 }
 
-function clearCart()
-{
-    cartService.clearCart();
-    cartService.loadCartPage();
-}
-
 function setSearchText(control)
 {
     productService.setSearchText(control.value);
@@ -319,13 +313,6 @@ function setPriceRange(control)
     productService.addMinPriceFilter(minPrice);
     productService.addMaxPriceFilter(maxPrice);
     productService.search();
-}
-
-function closeError(control)
-{
-    setTimeout(() => {
-        control.click();
-    },3000);
 }
 
 document.addEventListener('keydown', event => {
