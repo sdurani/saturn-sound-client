@@ -31,6 +31,15 @@ class ProductService {
             .catch(() => null);
     }
 
+    // Record names are stored as "Artist - Title". Accessories have no artist.
+    splitName(name)
+    {
+        const separator = name.indexOf(' - ');
+        if (separator === -1) return { artist: '', title: name };
+
+        return { artist: name.slice(0, separator), title: name.slice(separator + 3) };
+    }
+
     async loadCover(image, fileName)
     {
         const photos = await this.photosReady;
@@ -121,7 +130,7 @@ class ProductService {
             if (!shouldRender()) return;
 
             const data = {
-                products,
+                products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
                 noMatches: products.length === 0 && Boolean(query),
                 catalogEmpty: products.length === 0 && !query
             };

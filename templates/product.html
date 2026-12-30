@@ -1,18 +1,15 @@
 {{#products}}
 <div class="product">
-    <div>
-        <h4>{{name}}</h4>
-        <div class="photo">
-            <img data-cover="{{imageUrl}}" alt="{{name}}">
-          <h4 class="price">${{price}}</h4>
-        </div>
-        <div>
-            <p>{{description}}</p>
-        </div>
-
+    <div class="photo">
+        <img data-cover="{{imageUrl}}" alt="{{name}}">
     </div>
+    {{#artist}}
+    <p class="artist">{{artist}}</p>
+    {{/artist}}
+    <h4>{{title}}</h4>
+    <p class="price">${{price}}</p>
     <div class="add-button">
-        <button class="btn btn-success" aria-label="Add {{name}} to cart" onclick="cartService.addToCart({{productId}})">Add to Cart</button>
+        <button class="btn btn-success" aria-label="Add {{name}} to cart" onclick="cartService.addToCart({{productId}})">Add to cart</button>
     </div>
 </div>
 {{/products}}
