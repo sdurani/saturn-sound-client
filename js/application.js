@@ -66,7 +66,8 @@ function loadHome()
 {
     templateBuilder.build('home', {}, 'main', () => {
         productService.resetFilters();
-        productService.search();
+        const subcategorySelect = document.getElementById('subcategory-select');
+        productService.search(products => loadSubcategories(subcategorySelect, products));
         categoryService.getAllCategories(loadCategories);
     });
 }

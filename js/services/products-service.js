@@ -83,7 +83,7 @@ class ProductService {
         this.clearSubcategoryFilter();
     }
 
-    search()
+    search(onProductsLoaded)
     {
         const url = `${config.baseUrl}/products${this.queryString()}`;
 
@@ -91,6 +91,7 @@ class ProductService {
              .then(response => {
                  let data = {};
                  data.products = response.data;
+                 onProductsLoaded?.(data.products);
 
                  data.products.forEach(product => {
                      console.log(product)
