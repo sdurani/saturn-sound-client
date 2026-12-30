@@ -202,7 +202,7 @@ async function loadHome()
     const mounted = await templateBuilder.build('home', {}, 'main', null, isCurrent);
     if (mounted)
     {
-        productService.loadFeatured();
+        productService.loadNewest();
     }
     else if (isCurrent())
     {

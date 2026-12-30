@@ -1,12 +1,5 @@
 let productService;
 
-// Shown on the home page in this order. Names must match the database.
-const featuredNames = [
-    'SZA - Ctrl Vinyl',
-    'The Smashing Pumpkins - Siamese Dream Vinyl',
-    'Clairo - Charm Vinyl'
-];
-
 class ProductService {
 
     latestSearch = 0;
@@ -212,9 +205,15 @@ class ProductService {
         }, shouldRender);
     }
 
-    async loadFeatured()
+    // Product ids count up, so the highest ones were added last.
+    newestFirst(products)
     {
-        const target = document.getElementById('featured-records');
+        return [...products].sort((a, b) => b.productId - a.productId);
+    }
+
+    async loadNewest()
+    {
+        const target = document.getElementById('newest-records');
         if (!target) return;
 
         showLoading(target);
@@ -223,10 +222,9 @@ class ProductService {
         try
         {
             const products = await this.getAllProducts();
-            const featured = featuredNames
-                .map(name => products.find(product => product.name === name))
-                .filter(Boolean);
-            rendered = await this.renderCards(target, featured, false, () => target.isConnected);
+            const records = products.filter(product => product.categoryId === 1);
+            const newest = this.newestFirst(records).slice(0, 4);
+            rendered = await this.renderCards(target, newest, false, () => target.isConnected);
         }
         catch (error)
         {
@@ -235,7 +233,7 @@ class ProductService {
 
         if (!rendered && target.isConnected)
         {
-            showCatalogStatus(target, 'Could not load featured records.', () => this.loadFeatured());
+            showCatalogStatus(target, 'Could not load the newest records.', () => this.loadNewest());
         }
     }
 

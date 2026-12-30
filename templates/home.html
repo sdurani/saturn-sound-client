@@ -1,17 +1,19 @@
 <section class="hero">
     <div>
-        <h1>Vinyl in orbit.</h1>
-        <p>Records for your next listening session.</p>
-        <button type="button" class="btn pill-button" onclick="loadShop()">Shop vinyl</button>
+        <h1>Records for late nights.</h1>
+        <p>New pressings, old favorites and a few things you didn't know you were looking for.</p>
+        <button type="button" class="btn pill-button" onclick="loadShop('new')">Shop new arrivals</button>
     </div>
-    <div class="hero-art">
-        <div class="hero-record"></div>
-        <img src="./images/saturn-cover.png" alt="Album cover with Saturn above glowing clouds">
+    <div class="hero-stage" aria-hidden="true">
+        <div class="hero-ring"></div>
+        <img src="./images/products/currents-vinyl.jpg" alt="">
+        <img src="./images/products/clairo-charm-vinyl.jpg" alt="">
+        <img src="./images/products/sza-ctrl-vinyl.jpg" alt="">
     </div>
 </section>
 
-<section class="featured">
-    <h2>Featured records</h2>
-    <a href="#" onclick="loadShop();return false;">View all</a>
-    <div id="featured-records" class="featured-list"></div>
+<section class="newest">
+    <h2>Newest in</h2>
+    <a href="#" onclick="loadShop('new');return false;">Shop all</a>
+    <div id="newest-records" class="newest-list"></div>
 </section>
