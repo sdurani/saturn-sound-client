@@ -1173,11 +1173,41 @@ main:has(> .cart-page)
     margin-top: 20px;
 }
 
-.thank-you img
+.thank-you picture img
 {
     max-width: 100%;
     height: auto;
     border-radius: 20px;
+}
+
+.last-word
+{
+    white-space: nowrap;
+}
+
+.spinning-saturn
+{
+    width: 34px;
+    height: 34px;
+    margin-left: 6px;
+    vertical-align: middle;
+    animation: spin 4s linear infinite;
+}
+
+@keyframes spin
+{
+    to
+    {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .spinning-saturn
+    {
+        animation: none;
+    }
 }
 
 .thank-you h2

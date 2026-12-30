@@ -358,11 +358,25 @@ class ShoppingCartService {
         note.append(
             picture,
             this.createElement('h2', '', 'Thank you!'),
-            this.createElement('p', '', `Order #${this.placedOrderId} is in. We're packing it up with a little stardust.`),
+            this.buildThankYouLine(),
             this.createButton('btn pill-button', 'Keep browsing', () => loadShop())
         );
         this.cartView.append(note);
         this.thankYouShown = true;
+    }
+
+    buildThankYouLine()
+    {
+        const line = this.createElement('p', '', `Order #${this.placedOrderId} is in. We're packing it up with a little `);
+
+        // The Saturn stays on the same line as the last word.
+        const ending = this.createElement('span', 'last-word', 'stardust.');
+        const saturn = this.createElement('img', 'spinning-saturn');
+        saturn.src = './images/logo.svg';
+        saturn.alt = '';
+        ending.append(saturn);
+        line.append(ending);
+        return line;
     }
 
     createElement(tag, className, text = '')
