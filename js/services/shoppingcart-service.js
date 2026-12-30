@@ -326,11 +326,9 @@ class ShoppingCartService {
         let photoDiv = document.createElement("div");
         photoDiv.classList.add("photo")
         let img = document.createElement("img");
-        img.src = `/images/products/${item.product.imageUrl}`
-        img.addEventListener("click", () => {
-            showImageDetailForm(item.product.name, img.src)
-        })
-        photoDiv.appendChild(img)
+        img.alt = item.product.name;
+        photoDiv.appendChild(img);
+        productService.loadCover(img, item.product.imageUrl);
         let priceH4 = document.createElement("h4");
         priceH4.classList.add("price");
         priceH4.innerText = this.currency.format(item.product.price);

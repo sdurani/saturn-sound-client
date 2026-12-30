@@ -2,7 +2,7 @@ let productService;
 
 class ProductService {
 
-    photos = [];
+    latestSearch = 0;
 
 
     filter = {
@@ -24,17 +24,35 @@ class ProductService {
         return query ? `?${query}` : '';
     }
 
-    constructor() {
-
-        //load list of photos into memory
-        axios.get("./images/products/photos.json")
-            .then(response => {
-                this.photos = response.data;
-            });
+    constructor()
+    {
+        this.photosReady = axios.get('./images/products/photos.json')
+            .then(response => new Set(response.data))
+            .catch(() => null);
     }
 
-    hasPhoto(photo){
-        return this.photos.filter(p => p == photo).length > 0;
+    async loadCover(image, fileName)
+    {
+        const photos = await this.photosReady;
+        if (!image.isConnected) return;
+
+        const showUnavailable = () => {
+            const message = document.createElement('span');
+            message.className = 'small text-muted align-self-center';
+            message.textContent = 'Cover unavailable';
+            image.replaceWith(message);
+        };
+
+        const validName = typeof fileName === 'string' && /^[^/\x5c]+[.](avif|gif|jpe?g|png|webp)$/i.test(fileName);
+        if (!validName || fileName === 'no-image.jpg' || (photos && !photos.has(fileName)))
+        {
+            showUnavailable();
+            return;
+        }
+
+        image.addEventListener('error', showUnavailable, { once: true });
+        image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
+        image.src = `./images/products/${encodeURIComponent(fileName)}`;
     }
 
     addCategoryFilter(cat)
@@ -83,42 +101,47 @@ class ProductService {
         this.clearSubcategoryFilter();
     }
 
-    search(onProductsLoaded)
+    async search(onProductsLoaded)
     {
+        const results = document.getElementById('catalog-results');
+        if (!results) return;
+
+        const searchId = ++this.latestSearch;
+        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
         const query = this.queryString();
         const url = `${config.baseUrl}/products${query}`;
+        showCatalogStatus(results, 'Loading products…');
 
-        axios.get(url)
-             .then(response => {
-                 const products = response.data;
-                 const data = {
-                     products,
-                     noMatches: products.length === 0 && Boolean(query),
-                     catalogEmpty: products.length === 0 && !query
-                 };
-                 onProductsLoaded?.(data.products);
+        try
+        {
+            const { data: products } = await axios.get(url);
+            if (!results.isConnected) return;
 
-                 data.products.forEach(product => {
-                     console.log(product)
+            onProductsLoaded?.(products);
+            if (!shouldRender()) return;
 
-                     if(!this.hasPhoto(product.imageUrl))
-                     {
-                         product.imageUrl = "no-image.jpg";
-                     }
-                 })
+            const data = {
+                products,
+                noMatches: products.length === 0 && Boolean(query),
+                catalogEmpty: products.length === 0 && !query
+            };
 
-                 templateBuilder.build('product', data, 'content', this.enableButtons);
+            const rendered = await templateBuilder.build('product', data, results.id, () => {
+                for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
+                this.enableButtons();
+            }, shouldRender);
+            if (rendered) return;
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
 
-             })
-            .catch(error => {
-                console.log(error);
-
-                const data = {
-                    error: "Searching products failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
+        if (shouldRender())
+        {
+            const retry = onProductsLoaded ? loadHome : () => this.search();
+            showCatalogStatus(results, 'Could not load products.', retry);
+        }
     }
 
     enableButtons()
