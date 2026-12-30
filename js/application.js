@@ -66,9 +66,16 @@ function loadHome()
 {
     templateBuilder.build('home', {}, 'main', () => {
         productService.resetFilters();
-        const subcategorySelect = document.getElementById('subcategory-select');
-        productService.search(products => loadSubcategories(subcategorySelect, products));
-        categoryService.getAllCategories(loadCategories);
+        const categorySelect = document.getElementById('category-select');
+        const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
+        productService.search(products => {
+            categoriesRequest.then(categories => {
+                if (categorySelect.isConnected && categories)
+                {
+                    loadGenreAndColorFilters(products, categories, categorySelect.value);
+                }
+            });
+        });
     });
 }
 
@@ -116,13 +123,17 @@ function clearCart()
 function setCategory(control)
 {
     productService.addCategoryFilter(control.value);
+    productService.addSubcategoryFilter(updateSubcategoryControls(control.value));
     productService.search();
 
 }
 
 function setSubcategory(control)
 {
-    productService.addSubcategoryFilter(control.value);
+    const otherId = control.id === 'color-select' ? 'subcategory-select' : 'color-select';
+    const other = document.getElementById(otherId);
+    if (control.value) other.value = '';
+    productService.addSubcategoryFilter(control.value || other.value);
     productService.search();
 
 }

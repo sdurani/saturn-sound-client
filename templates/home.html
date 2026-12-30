@@ -24,8 +24,14 @@
         >
             <option value="">Show All</option>
         </select>
-        <label for="subcategory-select">Genre or subcategory</label>
+        <label for="subcategory-select">Genre</label>
     </div>
 
+    <div class="form-floating mb-3">
+        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
+            <option value="">Show All</option>
+        </select>
+        <label for="color-select">Color</label>
+    </div>
 </div>
 <div id="content" class="content"></div>
