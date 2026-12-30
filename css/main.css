@@ -79,6 +79,12 @@ main > .content
     overflow: scroll;
 }
 
+.catalog-empty
+{
+    grid-column: 1 / -1;
+    padding: 15px;
+}
+
 main > .content-form
 {
     display: flex;

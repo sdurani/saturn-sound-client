@@ -18,3 +18,16 @@
     </div>
 </div>
 {{/products}}
+
+{{#noMatches}}
+<div class="catalog-empty">
+    <p role="status">No products match your filters.</p>
+    <button type="button" class="btn btn-outline-secondary" onclick="loadHome()">Clear filters</button>
+</div>
+{{/noMatches}}
+
+{{#catalogEmpty}}
+<div class="catalog-empty">
+    <p role="status">No products are available right now.</p>
+</div>
+{{/catalogEmpty}}

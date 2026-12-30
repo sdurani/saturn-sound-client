@@ -85,12 +85,17 @@ class ProductService {
 
     search(onProductsLoaded)
     {
-        const url = `${config.baseUrl}/products${this.queryString()}`;
+        const query = this.queryString();
+        const url = `${config.baseUrl}/products${query}`;
 
         axios.get(url)
              .then(response => {
-                 let data = {};
-                 data.products = response.data;
+                 const products = response.data;
+                 const data = {
+                     products,
+                     noMatches: products.length === 0 && Boolean(query),
+                     catalogEmpty: products.length === 0 && !query
+                 };
                  onProductsLoaded?.(data.products);
 
                  data.products.forEach(product => {
