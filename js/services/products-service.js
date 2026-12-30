@@ -2,7 +2,6 @@ let productService;
 
 class ProductService {
 
-    photos = [];
     latestSearch = 0;
 
 
@@ -25,17 +24,35 @@ class ProductService {
         return query ? `?${query}` : '';
     }
 
-    constructor() {
-
-        //load list of photos into memory
-        axios.get("./images/products/photos.json")
-            .then(response => {
-                this.photos = response.data;
-            });
+    constructor()
+    {
+        this.photosReady = axios.get('./images/products/photos.json')
+            .then(response => new Set(response.data))
+            .catch(() => null);
     }
 
-    hasPhoto(photo){
-        return this.photos.filter(p => p == photo).length > 0;
+    async loadCover(image, fileName)
+    {
+        const photos = await this.photosReady;
+        if (!image.isConnected) return;
+
+        const showUnavailable = () => {
+            const message = document.createElement('span');
+            message.className = 'small text-muted align-self-center';
+            message.textContent = 'Cover unavailable';
+            image.replaceWith(message);
+        };
+
+        const validName = typeof fileName === 'string' && /^[^/\x5c]+[.](avif|gif|jpe?g|png|webp)$/i.test(fileName);
+        if (!validName || fileName === 'no-image.jpg' || (photos && !photos.has(fileName)))
+        {
+            showUnavailable();
+            return;
+        }
+
+        image.addEventListener('error', showUnavailable, { once: true });
+        image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
+        image.src = `./images/products/${encodeURIComponent(fileName)}`;
     }
 
     addCategoryFilter(cat)
@@ -109,12 +126,10 @@ class ProductService {
                 catalogEmpty: products.length === 0 && !query
             };
 
-            for (const product of products)
-            {
-                if (!this.hasPhoto(product.imageUrl)) product.imageUrl = 'no-image.jpg';
-            }
-
-            const rendered = await templateBuilder.build('product', data, results.id, this.enableButtons, shouldRender);
+            const rendered = await templateBuilder.build('product', data, results.id, () => {
+                for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
+                this.enableButtons();
+            }, shouldRender);
             if (rendered) return;
         }
         catch (error)
