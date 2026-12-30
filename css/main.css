@@ -2,11 +2,14 @@
 {
     --saturn-ink: #24133f;
     --saturn-ink-muted: #4e3a66;
-    --saturn-lilac: #bba8e8;
-    --saturn-pink: #efb5cf;
-    --saturn-peach: #ffd8bd;
+    --saturn-lilac: #b7a5e9;
+    --saturn-orchid: #d4b0e0;
+    --saturn-pink: #f0bed0;
+    --saturn-peach: #ffdcc4;
     --saturn-surface: rgba(255, 247, 250, 0.72);
     --saturn-border: rgba(36, 19, 63, 0.22);
+    --font-display: "Times New Roman", Times, serif;
+    --font-body: "DM Sans", system-ui, sans-serif;
 }
 
 html
@@ -21,7 +24,7 @@ body
     min-height: 100vh;
     margin: 0;
     color: var(--saturn-ink);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-body);
     background: transparent;
 }
 
@@ -30,9 +33,15 @@ body::before
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(180deg, #9a86c7 0%, #efb5cf 50%, #9a86c7 100%);
+    background: linear-gradient(180deg, var(--saturn-lilac) 0%, var(--saturn-orchid) 30%, var(--saturn-pink) 60%, var(--saturn-peach) 100%);
     content: "";
     pointer-events: none;
+}
+
+:is(h1, h2, h3, h4, h5, h6)
+{
+    font-family: var(--font-display);
+    font-weight: 400;
 }
 
 a
@@ -508,6 +517,7 @@ main > .content-form .cart-item
 .product .price
 {
     margin: 12px 0 0;
+    font-family: var(--font-body);
     font-weight: 700;
     color: var(--saturn-ink);
 }
