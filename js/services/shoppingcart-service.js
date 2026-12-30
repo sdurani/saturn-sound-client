@@ -105,6 +105,7 @@ class ShoppingCartService {
                 this.placedOrderId = null;
                 this.setCart(response.data);
                 this.showAdded(button);
+                this.bounceCount();
             },
             () => {
                 this.resetAddButton(button);
@@ -147,7 +148,9 @@ class ShoppingCartService {
             'Updating quantity…',
             () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
             response => {
+                const before = this.countItems();
                 this.setCart(response.data);
+                if (this.countItems() > before) this.bounceCount();
                 showToast('Updated successfully');
             },
             () => templateBuilder.append('error', { error: 'Quantity update failed. Try again.' }, 'errors')
@@ -560,8 +563,23 @@ class ShoppingCartService {
         const badge = document.getElementById('cart-items');
         if (!badge) return;
 
-        const count = this.cart.items.reduce((total, item) => total + item.quantity, 0);
-        badge.textContent = count || '';
+        badge.textContent = this.countItems() || '';
+    }
+
+    countItems()
+    {
+        return this.cart.items.reduce((total, item) => total + item.quantity, 0);
+    }
+
+    // A little hop on the number beside the bag, to show something went in.
+    bounceCount()
+    {
+        const badge = document.getElementById('cart-items');
+        if (!badge) return;
+
+        badge.classList.remove('bounce');
+        void badge.offsetWidth; // lets the animation start again
+        badge.classList.add('bounce');
     }
 
     buildItem(item)

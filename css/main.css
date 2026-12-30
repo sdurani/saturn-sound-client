@@ -315,6 +315,37 @@ header nav a:is(:hover, .current)
     display: none;
 }
 
+.bag-count.bounce
+{
+    animation: bounce 600ms ease;
+}
+
+@keyframes bounce
+{
+    30%
+    {
+        transform: translateY(-4px) scale(1.6);
+    }
+
+    55%
+    {
+        transform: scale(0.85);
+    }
+
+    75%
+    {
+        transform: scale(1.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .bag-count.bounce
+    {
+        animation: none;
+    }
+}
+
 /* Below this width the category links get their own row. */
 @media (max-width: 1180px)
 {
