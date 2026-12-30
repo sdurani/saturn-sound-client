@@ -1,9 +1,12 @@
 
 let currentPage = 'home';
+let reopenLastPage = loadHome;
+let openAfterSignIn = loadHome;
 
-function setCurrentPage(page)
+function setCurrentPage(page, reopen)
 {
     currentPage = page;
+    if (reopen) reopenLastPage = reopen;
     window.scrollTo({ top: 0, behavior: 'instant' });
     highlightCurrentPage();
 }
@@ -16,9 +19,16 @@ function highlightCurrentPage()
     }
 }
 
-function showLoginForm()
+async function showLoginForm(openNext = reopenLastPage)
 {
-    templateBuilder.build('login-form', {}, 'login');
+    openAfterSignIn = openNext;
+    setCurrentPage('login');
+    const isCurrent = () => currentPage === 'login';
+    const mounted = await templateBuilder.build('login-form', {}, 'main', null, isCurrent);
+    if (!mounted && isCurrent())
+    {
+        showCatalogStatus(document.getElementById('main'), 'Could not open the sign-in page.', () => showLoginForm(openNext));
+    }
 }
 
 function hideModalForm()
@@ -34,23 +44,25 @@ async function login(event)
     const submit = form.querySelector('button[type="submit"]');
     if (submit.disabled) return;
 
+    const isCurrent = () => form.isConnected && currentPage === 'login';
     const errorMessage = form.querySelector('#login-error');
     const username = form.elements.username.value;
     const password = form.elements.password.value;
     submit.disabled = true;
+    submit.textContent = 'Signing in…';
     errorMessage.textContent = '';
 
     try
     {
         const user = await userService.authenticate(username, password);
-        if (!form.isConnected) return;
+        if (!isCurrent()) return;
 
         userService.startSession(user);
-        hideModalForm();
+        openAfterSignIn();
     }
     catch (error)
     {
-        if (!form.isConnected) return;
+        if (!isCurrent()) return;
 
         if (error.response?.status === 401)
         {
@@ -65,7 +77,8 @@ async function login(event)
     }
     finally
     {
-        if (form.isConnected) submit.disabled = false;
+        submit.disabled = false;
+        submit.textContent = 'Sign in';
     }
 }
 
@@ -104,7 +117,7 @@ function showCatalogStatus(target, message, retry)
 
 async function loadHome()
 {
-    setCurrentPage('home');
+    setCurrentPage('home', loadHome);
     const isCurrent = () => currentPage === 'home';
     const mounted = await templateBuilder.build('home', {}, 'main', null, isCurrent);
     if (mounted)
@@ -119,7 +132,7 @@ async function loadHome()
 
 async function loadShop()
 {
-    setCurrentPage('shop');
+    setCurrentPage('shop', loadShop);
     const main = document.getElementById('main');
     const loading = showCatalogStatus(main, 'Loading catalog…');
 
@@ -147,7 +160,7 @@ async function loadShop()
 
 function showProduct(productId)
 {
-    setCurrentPage('product');
+    setCurrentPage('product', () => showProduct(productId));
     productService.loadProduct(productId);
 }
 
