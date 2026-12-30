@@ -140,7 +140,7 @@ function setSubcategory(control)
 
 }
 
-function setPriceRange(control)
+function previewPriceRange(control)
 {
     const min = document.getElementById('min-price');
     const max = document.getElementById('max-price');
@@ -155,8 +155,14 @@ function setPriceRange(control)
     document.getElementById('max-price-display').textContent = maxLabel;
     max.setAttribute('aria-valuetext', maxLabel);
 
-    productService.addMinPriceFilter(min.value);
-    productService.addMaxPriceFilter(noMaximum ? '' : max.value);
+    return { minPrice: min.value, maxPrice: noMaximum ? '' : max.value };
+}
+
+function setPriceRange(control)
+{
+    const { minPrice, maxPrice } = previewPriceRange(control);
+    productService.addMinPriceFilter(minPrice);
+    productService.addMaxPriceFilter(maxPrice);
     productService.search();
 }
 
