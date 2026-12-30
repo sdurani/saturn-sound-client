@@ -10,32 +10,28 @@
         <label for="category-select">Category</label>
     </div>
     <div>
-        <label for="min-price" class="form-label">Minimum Price: $ <span id="min-price-display">0</span></label>
-        <input type="range" class="form-range" id="min-price" min="0" max="500" value="0" onchange="setMinPrice(this)">
+        <label for="min-price" class="form-label">Minimum Price: <span id="min-price-display">$0</span></label>
+        <input type="range" class="form-range" id="min-price" min="0" max="1" value="0" disabled oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
     </div>
     <div>
-        <label for="max-price" class="form-label">Minimum Price: $ <span id="max-price-display">500</span></label>
-        <input type="range" class="form-range" id="max-price" min="0" max="500" value="500" onchange="setMaxPrice(this)">
+        <label for="max-price" class="form-label">Maximum Price: <span id="max-price-display">No limit</span></label>
+        <input type="range" class="form-range" id="max-price" min="0" max="1" value="1" disabled aria-valuetext="No limit" oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
     </div>
 
     <div class="form-floating mb-3">
-        <select name="" id="subcategory-select" class="form-select"
+        <select name="" id="subcategory-select" class="form-select" disabled
                 onchange="setSubcategory(this)"
         >
             <option value="">Show All</option>
-            <option>Rock</option>
-            <option>Pop</option>
-            <option>Jazz</option>
-            <option>Hip-Hop</option>
-            <option>Folk</option>
-            <option>Reggae</option>
-            <option>R&B</option>
-            <option>Country</option>
-            <option>Alternative</option>
-            <option>Electronic</option>
         </select>
         <label for="subcategory-select">Genre</label>
     </div>
 
+    <div class="form-floating mb-3">
+        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
+            <option value="">Show All</option>
+        </select>
+        <label for="color-select">Color</label>
+    </div>
 </div>
 <div id="content" class="content"></div>

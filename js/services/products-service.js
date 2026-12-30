@@ -9,31 +9,19 @@ class ProductService {
         cat: undefined,
         minPrice: undefined,
         maxPrice: undefined,
-        subCategory: undefined,
-        queryString: () => {
-            let qs = "";
-            if(this.filter.cat){ qs = `cat=${this.filter.cat}`; }
-            if(this.filter.minPrice)
-            {
-                const minP = `minPrice=${this.filter.minPrice}`;
-                if(qs.length>0) {   qs += `&${minP}`; }
-                else { qs = minP; }
-            }
-            if(this.filter.maxPrice)
-            {
-                const maxP = `maxPrice=${this.filter.maxPrice}`;
-                if(qs.length>0) {   qs += `&${maxP}`; }
-                else { qs = maxP; }
-            }
-            if(this.filter.subCategory)
-            {
-                const sub = `subCategory=${this.filter.subCategory}`;
-                if(qs.length>0) {   qs += `&${sub}`; }
-                else { qs = sub; }
-            }
+        subCategory: undefined
+    };
 
-            return qs.length > 0 ? `?${qs}` : "";
+    queryString()
+    {
+        const params = new URLSearchParams();
+        for (const [name, value] of Object.entries(this.filter))
+        {
+            if (value !== undefined && value !== '') params.set(name, value);
         }
+
+        const query = params.toString();
+        return query ? `?${query}` : '';
     }
 
     constructor() {
@@ -61,7 +49,7 @@ class ProductService {
     }
     addMaxPriceFilter(price)
     {
-        if(price == 0 || price == "") this.clearMaxPriceFilter();
+        if (price === '') this.clearMaxPriceFilter();
         else this.filter.maxPrice = price;
     }
     addSubcategoryFilter(subCategory)
@@ -87,14 +75,28 @@ class ProductService {
         this.filter.subCategory = undefined;
     }
 
-    search()
+    resetFilters()
     {
-        const url = `${config.baseUrl}/products${this.filter.queryString()}`;
+        this.clearCategoryFilter();
+        this.clearMinPriceFilter();
+        this.clearMaxPriceFilter();
+        this.clearSubcategoryFilter();
+    }
+
+    search(onProductsLoaded)
+    {
+        const query = this.queryString();
+        const url = `${config.baseUrl}/products${query}`;
 
         axios.get(url)
              .then(response => {
-                 let data = {};
-                 data.products = response.data;
+                 const products = response.data;
+                 const data = {
+                     products,
+                     noMatches: products.length === 0 && Boolean(query),
+                     catalogEmpty: products.length === 0 && !query
+                 };
+                 onProductsLoaded?.(data.products);
 
                  data.products.forEach(product => {
                      console.log(product)
