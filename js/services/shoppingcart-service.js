@@ -364,9 +364,9 @@ class ShoppingCartService {
         descriptionDiv.innerText = item.product.description;
         outerDiv.appendChild(descriptionDiv);
 
-        const lineTotal = document.createElement('p');
-        lineTotal.textContent = `Line total: ${this.currency.format(item.lineTotal)}`;
-        outerDiv.append(this.buildQuantityForm(item), lineTotal);
+        const unitPriceLabel = document.createElement('p');
+        unitPriceLabel.textContent = `${item.quantity} × ${this.currency.format(item.product.price)} each`;
+        outerDiv.append(this.buildQuantityForm(item), unitPriceLabel);
         parent.appendChild(outerDiv);
     }
 }
