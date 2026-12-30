@@ -226,7 +226,7 @@ class ProductService {
     {
         const { artist, title } = this.splitName(product.name);
         const isVinyl = product.categoryId === 1;
-        return { ...product, artist, title: isVinyl ? title.replace(/ Vinyl(?=$| \()/, '') : title, kind: isVinyl ? 'is-vinyl' : '' };
+        return { ...product, note: product.note ?? '', artist, title: isVinyl ? title.replace(/ Vinyl(?=$| \()/, '') : title, kind: isVinyl ? 'is-vinyl' : '' };
     }
 
     renderCards(target, products, isFiltered, shouldRender)
@@ -271,6 +271,40 @@ class ProductService {
         if (!rendered && target.isConnected)
         {
             showCatalogStatus(target, 'Could not load the newest records.', () => this.loadNewest());
+        }
+    }
+
+    // Shows the picks listed in staff-picks.js, in that order. A pick the shop no longer sells is skipped.
+    async loadStaffPicks()
+    {
+        const target = document.getElementById('staff-picks');
+        if (!target) return;
+
+        showLoading(target);
+        let rendered = false;
+
+        try
+        {
+            const products = await this.getAllProducts();
+            const picks = staffPicks.flatMap(({ name, note }) => {
+                const product = products.find(candidate => candidate.name === name);
+                return product ? [{ ...product, note }] : [];
+            });
+            if (!picks.length)
+            {
+                target.closest('section').remove();
+                return;
+            }
+            rendered = await this.renderCards(target, picks, false, () => target.isConnected);
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
+
+        if (!rendered && target.isConnected)
+        {
+            showCatalogStatus(target, 'Could not load the staff picks.', () => this.loadStaffPicks());
         }
     }
 

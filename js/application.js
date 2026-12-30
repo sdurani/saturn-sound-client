@@ -216,6 +216,7 @@ async function loadHome()
     if (mounted)
     {
         productService.loadNewest();
+        productService.loadStaffPicks();
     }
     else if (isCurrent())
     {

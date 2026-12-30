@@ -1307,6 +1307,19 @@ main:has(> .cart-page)
     font-size: 13px;
 }
 
+.product .pick-note
+{
+    margin: 10px 0 0;
+    color: var(--saturn-ink-muted);
+    font-size: 14px;
+    font-style: italic;
+}
+
+.product .pick-note:empty
+{
+    display: none;
+}
+
 @media (max-width: 760px)
 {
     .blurb
