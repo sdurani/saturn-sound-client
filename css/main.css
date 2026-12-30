@@ -1,28 +1,29 @@
 :root
 {
-    --saturn-ink: #24133f;
-    --saturn-ink-muted: #4e3a66;
-    --saturn-lilac: #b7a5e9;
-    --saturn-orchid: #d4b0e0;
-    --saturn-pink: #f0bed0;
-    --saturn-peach: #ffdcc4;
-    --saturn-surface: rgba(255, 247, 250, 0.72);
-    --saturn-border: rgba(36, 19, 63, 0.22);
-    --saturn-gradient: linear-gradient(180deg, var(--saturn-lilac) 0%, var(--saturn-orchid) 30%, var(--saturn-pink) 60%, var(--saturn-peach) 100%);
-    --saturn-cream: #fff8f5;
-    --saturn-outline: #6b5a86;
-    --saturn-card: rgba(255, 255, 255, 0.43);
+    --saturn-ink: #211a45;
+    --saturn-ink-muted: #463d6e;
+    --saturn-cloud: #f7f3ff;
+    --saturn-blue: #414bd1;
+    --saturn-lavender: #c9c4f8;
+    --saturn-pink: #f4bfd6;
+    --saturn-surface: rgba(255, 255, 255, 0.6);
+    --saturn-border: rgba(33, 26, 69, 0.22);
+    --saturn-gradient: linear-gradient(178deg, #c3c0f2 0%, #d9c8ef 34%, #efd3e6 68%, #fadfd4 100%);
+    --saturn-cream: #fbf9ff;
+    --saturn-outline: #6a628f;
+    --saturn-card: rgba(255, 255, 255, 0.42);
     --header-height: 96px;
-    --page-gutter: 80px;
-    --font-display: "Times New Roman", Times, serif;
-    --font-body: "DM Sans", system-ui, sans-serif;
+    --page-gutter: 40px;
+    --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+    --font-body: "Instrument Sans", system-ui, sans-serif;
+    --font-mono: "Space Mono", ui-monospace, monospace;
 }
 
 @media (max-width: 1100px)
 {
     :root
     {
-        --page-gutter: 32px;
+        --page-gutter: 28px;
     }
 }
 
@@ -69,16 +70,17 @@ body:has(#catalog-results)::before
 :is(h1, h2, h3, h4, h5, h6)
 {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 700;
+    letter-spacing: -0.035em;
 }
 
 .page-title
 {
     grid-column: 1 / -1;
     margin: 0;
-    font-size: 64px;
-    font-style: italic;
-    line-height: 66px;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1.05;
 }
 
 a
@@ -96,7 +98,7 @@ a:hover
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
-    box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
+    box-shadow: 0 0 0 5px rgba(33, 26, 69, 0.72);
 }
 
 button:not(:disabled),
@@ -109,7 +111,7 @@ button:not(:disabled):hover,
 .btn:not(:disabled):hover
 {
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(36, 19, 63, 0.18);
+    box-shadow: 0 6px 14px rgba(33, 26, 69, 0.18);
 }
 
 button:not(:disabled):active,
@@ -230,9 +232,9 @@ body:has(.hero)::before
 {
     max-width: 480px;
     margin: 0 0 26px;
-    font-size: 112px;
-    font-style: italic;
-    line-height: 1;
+    font-size: 88px;
+    font-weight: 800;
+    line-height: 0.98;
 }
 
 .hero p
@@ -246,7 +248,7 @@ body:has(.hero)::before
 .pill-button
 {
     --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #36205a;
+    --bs-btn-hover-bg: var(--saturn-blue);
     --bs-btn-active-color: #fff;
     --bs-btn-active-bg: var(--saturn-ink);
     --bs-btn-disabled-color: #fff;
@@ -285,7 +287,7 @@ body:has(.hero)::before
     position: absolute;
     height: 100%;
     border-radius: 6px;
-    box-shadow: 0 24px 48px rgba(88, 48, 110, 0.35);
+    box-shadow: 0 24px 48px rgba(33, 26, 69, 0.3);
 }
 
 .hero-record
@@ -340,7 +342,7 @@ body:has(.hero)::before
 
     .hero h1
     {
-        font-size: clamp(60px, 9vw, 96px);
+        font-size: clamp(48px, 7vw, 76px);
     }
 }
 
@@ -445,7 +447,7 @@ main:has(#catalog-results) > .filter-box
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
-    box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
+    box-shadow: 0 0 0 5px rgba(33, 26, 69, 0.72);
 }
 
 .filter :is(.form-select, .form-control):disabled
@@ -487,7 +489,6 @@ main > .content
     margin: 0;
     font-family: var(--font-display);
     font-size: 28px;
-    font-style: italic;
     line-height: 1.15;
     text-align: center;
 }
@@ -891,7 +892,7 @@ main:has(> .cart-page)
 .product:hover
 {
     transform: translateY(-3px);
-    box-shadow: 0 16px 28px rgba(36, 19, 63, 0.14);
+    box-shadow: 0 16px 28px rgba(33, 26, 69, 0.14);
 }
 
 .product .photo
@@ -919,7 +920,7 @@ main:has(> .cart-page)
 .product h4
 {
     margin: 0 0 8px;
-    font-size: 28px;
+    font-size: 22px;
     line-height: 1.15;
     overflow-wrap: break-word;
 }
@@ -927,7 +928,8 @@ main:has(> .cart-page)
 .product .price
 {
     margin: auto 0 0;
-    font-size: 16px;
+    font-family: var(--font-mono);
+    font-size: 14px;
 }
 
 /* Stretch the title link over the card, so the whole card is clickable. */
@@ -954,7 +956,7 @@ main:has(> .cart-page)
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
-    box-shadow: 0 0 0 5px rgba(36, 19, 63, 0.72);
+    box-shadow: 0 0 0 5px rgba(33, 26, 69, 0.72);
 }
 
 /* Sit above the stretched link, so a click adds instead of opening the product. */
@@ -1015,16 +1017,15 @@ main:has(> .product-detail)
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 6px;
-    box-shadow: 0 24px 48px rgba(88, 48, 110, 0.35);
+    box-shadow: 0 24px 48px rgba(33, 26, 69, 0.3);
     cursor: pointer;
 }
 
 .product-detail h1
 {
     margin: 0;
-    font-size: 72px;
-    font-style: italic;
-    line-height: 1;
+    font-size: 56px;
+    line-height: 1.05;
     overflow-wrap: break-word;
 }
 
@@ -1037,7 +1038,8 @@ main:has(> .product-detail)
 .product-detail .price
 {
     margin: 22px 0 0;
-    font-size: 28px;
+    font-family: var(--font-mono);
+    font-size: 24px;
     font-weight: 700;
     line-height: 36px;
 }
@@ -1106,8 +1108,7 @@ main:has(> .sign-in-card)
 .sign-in-card h1
 {
     margin: 0 0 31px;
-    font-size: 56px;
-    font-style: italic;
+    font-size: 44px;
     line-height: 64px;
     text-align: center;
 }
@@ -1181,7 +1182,7 @@ main:has(> .sign-in-card)
     inset: 0;
     z-index: 1000;
     padding: 24px;
-    background: rgba(36, 19, 63, 0.6);
+    background: rgba(33, 26, 69, 0.6);
     backdrop-filter: blur(8px);
 }
 
@@ -1217,7 +1218,7 @@ main:has(> .sign-in-card)
 /* This Bootstrap theme draws a white X, which is hard to see on cream. */
 .btn-close
 {
-    --bs-btn-close-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%2324133f' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e");
+    --bs-btn-close-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23211a45' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e");
     flex-shrink: 0;
     border-radius: 50%;
     opacity: 0.75;
@@ -1254,7 +1255,7 @@ main:has(> .sign-in-card)
     border: 1px solid #e58fae;
     border-radius: 16px;
     background: var(--saturn-cream);
-    box-shadow: 0 10px 24px rgba(36, 19, 63, 0.18);
+    box-shadow: 0 10px 24px rgba(33, 26, 69, 0.18);
     font-weight: 500;
 }
 
