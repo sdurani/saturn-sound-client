@@ -365,7 +365,7 @@ class ShoppingCartService {
         outerDiv.appendChild(descriptionDiv);
 
         const unitPriceLabel = document.createElement('p');
-        unitPriceLabel.textContent = `${item.quantity} × ${this.currency.format(item.product.price)} each`;
+        unitPriceLabel.textContent = `${item.quantity} × ${this.currency.format(item.product.price)}`;
         outerDiv.append(this.buildQuantityForm(item), unitPriceLabel);
         parent.appendChild(outerDiv);
     }
