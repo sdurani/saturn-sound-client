@@ -8,6 +8,8 @@ class ShoppingCartService {
     cartReady = false;
     pendingMessage = '';
     checkoutMessage = '';
+    placingOrder = false;
+    focusControl = '';
     queuedAdds = [];
     currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -40,7 +42,8 @@ class ShoppingCartService {
         if (!userService.isLoggedIn() || this.pendingMessage) return;
 
         this.pendingMessage = pendingMessage;
-        this.renderCart();
+        if (this.cartReady) this.disableCart();
+        else this.renderCart();
 
         try
         {
@@ -125,6 +128,17 @@ class ShoppingCartService {
         );
     }
 
+    removeProduct(productId)
+    {
+        const url = `${config.baseUrl}/cart/products/${productId}`;
+        return this.runCartRequest(
+            'Removing item…',
+            () => axios.delete(url, { headers: userService.getHeader() }),
+            response => this.setCart(response.data),
+            () => templateBuilder.append('error', { error: 'Remove failed. Try again.' }, 'errors')
+        );
+    }
+
     getCart()
     {
         return axios.get(`${config.baseUrl}/cart`, { headers: userService.getHeader() });
@@ -153,15 +167,8 @@ class ShoppingCartService {
         if (!userService.isLoggedIn()) return;
 
         const main = document.getElementById('main');
-        const spacer = document.createElement('div');
-        spacer.className = 'filter-box';
-
-        const content = document.createElement('div');
-        content.id = 'content';
-        content.className = 'content-form';
-        this.cartView = content;
-
-        main.replaceChildren(spacer, content);
+        this.cartView = this.createElement('div', 'cart-page');
+        main.replaceChildren(this.cartView);
         if (this.pendingMessage) this.renderCart();
         else return this.loadCart();
     }
@@ -171,89 +178,100 @@ class ShoppingCartService {
         if (!this.cartView?.isConnected || !userService.isLoggedIn() ||
             this.cartSession !== userService.getCurrentUser()) return;
 
-        const header = document.createElement('div');
-        header.className = 'cart-header';
-
-        const heading = document.createElement('h1');
-        heading.textContent = 'Cart';
-        header.appendChild(heading);
-
-        const clear = document.createElement('button');
-        clear.type = 'button';
-        clear.className = 'btn btn-danger';
-        clear.textContent = 'Clear';
-        clear.addEventListener('click', () => this.clearCart());
-
-        const status = document.createElement('p');
-        status.setAttribute('role', 'status');
-        status.textContent = [this.checkoutMessage, this.pendingMessage].filter(Boolean).join(' ');
-
-        this.cartView.replaceChildren(header, status);
+        this.cartView.replaceChildren(this.createElement('h1', 'page-title', 'Your cart'));
 
         if (!this.cartReady)
         {
-            if (!this.pendingMessage)
-            {
-                status.textContent = [this.checkoutMessage, 'Could not load your cart.'].filter(Boolean).join(' ');
-                const retry = document.createElement('button');
-                retry.type = 'button';
-                retry.className = 'btn btn-outline-secondary';
-                retry.textContent = 'Retry loading cart';
-                retry.addEventListener('click', () => this.loadCart());
-                this.cartView.appendChild(retry);
-            }
+            if (this.pendingMessage) this.showCartMessage(this.pendingMessage);
+            else this.showCartMessage('Could not load your cart.', 'Retry', () => this.loadCart());
             return;
         }
 
         if (!this.cart.items.length)
         {
-            const empty = document.createElement('p');
-            empty.textContent = 'Your cart is empty.';
-            this.cartView.appendChild(empty);
+            this.showCartMessage('Your cart is empty.', 'Shop vinyl', loadShop);
             return;
         }
 
-        clear.disabled = Boolean(this.pendingMessage);
-        header.appendChild(clear);
+        if (this.checkoutMessage) this.showCartMessage();
 
-        const layout = document.createElement('div');
-        layout.className = 'cart-layout';
+        const itemList = this.createElement('section', 'cart-items');
+        for (const item of this.cart.items) itemList.append(this.buildItem(item));
+        itemList.append(this.createButton('link-button', 'Clear cart', () => this.clearCart()));
 
-        const itemList = document.createElement('section');
-        itemList.className = 'cart-item-list';
-        itemList.setAttribute('aria-label', 'Items in your cart');
-        for (const item of this.cart.items) this.buildItem(item, itemList);
+        const layout = this.createElement('div', 'cart-layout');
+        layout.append(itemList, this.buildSummary());
+        this.cartView.append(layout);
 
-        const summary = document.createElement('aside');
-        summary.className = 'order-summary';
-        summary.setAttribute('aria-labelledby', 'order-summary-heading');
+        if (this.pendingMessage) this.disableCart();
+        else this.restoreFocus();
+    }
 
-        const summaryHeading = document.createElement('h2');
-        summaryHeading.id = 'order-summary-heading';
-        summaryHeading.textContent = 'Order summary';
+    disableCart()
+    {
+        if (!this.cartView?.isConnected) return;
 
-        const total = document.createElement('p');
-        total.className = 'cart-total';
-        total.textContent = `Subtotal: ${this.currency.format(this.cart.total)}`;
+        for (const button of this.cartView.querySelectorAll('button')) button.disabled = true;
+        const checkout = this.cartView.querySelector('.checkout-button');
+        if (checkout && this.placingOrder) checkout.textContent = 'Placing your order…';
+    }
 
-        const shipping = document.createElement('p');
-        shipping.className = 'summary-row';
-        const shippingLabel = document.createElement('span');
-        shippingLabel.textContent = 'Shipping';
-        const shippingValue = document.createElement('span');
-        shippingValue.className = 'summary-shipping';
-        shippingValue.textContent = 'Calculated at checkout';
-        shipping.append(shippingLabel, shippingValue);
+    // Redrawing the cart replaces its buttons, so return keyboard focus to the one just used.
+    restoreFocus()
+    {
+        if (!this.focusControl) return;
 
-        const checkout = document.createElement('button');
-        checkout.type = 'button';
-        checkout.className = 'btn btn-primary';
-        checkout.textContent = 'Checkout';
-        checkout.disabled = Boolean(this.pendingMessage);
-        checkout.addEventListener('click', () => this.checkout());
-        summary.append(summaryHeading, total, shipping, checkout);
-        layout.append(itemList, summary);
-        this.cartView.appendChild(layout);
+        const button = this.cartView.querySelector(`[data-control="${this.focusControl}"]`);
+        // At the lowest quantity the minus button is disabled, so move to plus.
+        if (button?.disabled) button.parentElement.querySelector('button:not(:disabled)')?.focus();
+        else button?.focus();
+        this.focusControl = '';
+    }
+
+    showCartMessage(message, buttonText, onClick)
+    {
+        const notice = this.createElement('div', 'cart-message');
+        for (const text of [this.checkoutMessage, message].filter(Boolean))
+        {
+            notice.append(this.createElement('p', '', text));
+        }
+        if (buttonText) notice.append(this.createButton('btn pill-button', buttonText, onClick));
+        this.cartView.append(notice);
+    }
+
+    createElement(tag, className, text = '')
+    {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        return element;
+    }
+
+    createButton(className, text, onClick)
+    {
+        const button = this.createElement('button', className, text);
+        button.type = 'button';
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
+    buildSummary()
+    {
+        const summary = this.createElement('aside', 'order-summary');
+        summary.append(
+            this.createElement('h2', '', 'Order summary'),
+            this.buildSummaryRow('Subtotal', this.createElement('strong', '', this.currency.format(this.cart.total))),
+            this.buildSummaryRow('Shipping', this.createElement('span', '', 'Calculated at checkout')),
+            this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout())
+        );
+        return summary;
+    }
+
+    buildSummaryRow(label, value)
+    {
+        const row = this.createElement('p', 'summary-row');
+        row.append(this.createElement('span', '', label), value);
+        return row;
     }
 
     async checkout()
@@ -262,6 +280,7 @@ class ShoppingCartService {
         if (!this.cartReady || !this.cart.items.length || this.pendingMessage) return;
 
         this.checkoutMessage = '';
+        this.placingOrder = true;
         await this.runCartRequest(
             'Placing your order…',
             () => axios.post(`${config.baseUrl}/orders`, undefined, {
@@ -304,6 +323,7 @@ class ShoppingCartService {
                 }
             }
         );
+        this.placingOrder = false;
     }
 
     clearCart()
@@ -328,74 +348,66 @@ class ShoppingCartService {
         badge.textContent = count ? `(${count})` : '';
     }
 
-    buildQuantityForm(item)
+    buildItem(item)
     {
-        const productId = item.product.productId;
-        const disabled = !this.cartReady || Boolean(this.pendingMessage);
-        const form = document.createElement('form');
-        form.className = 'd-flex flex-wrap align-items-center gap-2 my-2';
+        const { product } = item;
+        const { artist, title } = productService.splitName(product.name);
+        const row = this.createElement('article', 'cart-item');
 
-        const label = document.createElement('label');
-        label.textContent = 'Quantity';
-        label.htmlFor = `cart-quantity-${productId}`;
+        const cover = this.buildProductLink(product, 'cart-cover');
+        const image = this.createElement('img', '');
+        image.alt = product.name;
+        cover.append(image);
+        cover.tabIndex = -1;
 
-        const input = document.createElement('input');
-        input.id = label.htmlFor;
-        input.type = 'number';
-        input.min = '1';
-        input.max = String(maxCartQuantity);
-        input.step = '1';
-        input.required = true;
-        input.value = item.quantity;
-        input.disabled = disabled;
-        input.className = 'form-control form-control-sm w-auto';
-        input.setAttribute('aria-label', `Quantity for ${item.product.name}`);
+        const heading = this.createElement('h2', '');
+        heading.append(this.buildProductLink(product, '', title));
 
-        const save = document.createElement('button');
-        save.type = 'submit';
-        save.className = 'btn btn-outline-primary btn-sm';
-        save.textContent = 'Update';
-        save.disabled = disabled;
+        const details = this.createElement('div', 'cart-details');
+        if (artist) details.append(this.createElement('p', 'artist', artist));
+        details.append(heading, this.buildQuantity(item));
 
-        form.addEventListener('submit', event => {
-            event.preventDefault();
-            this.updateQuantity(productId, input.valueAsNumber);
-        });
-        form.append(label, input, save);
-        return form;
+        row.append(
+            cover,
+            details,
+            this.createElement('strong', 'line-total', this.currency.format(item.lineTotal)),
+            this.createButton('link-button', 'Remove', () => this.removeProduct(product.productId))
+        );
+        productService.loadCover(image, product.imageUrl);
+        return row;
     }
 
-    buildItem(item, parent)
+    buildProductLink(product, className, text)
     {
-        let outerDiv = document.createElement("div");
-        outerDiv.classList.add("cart-item");
+        const link = this.createElement('a', className, text);
+        link.href = '#';
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            showProduct(product.productId);
+        });
+        return link;
+    }
 
-        let div = document.createElement("div");
-        outerDiv.appendChild(div);
-        let h4 = document.createElement("h4")
-        h4.innerText = item.product.name;
-        div.appendChild(h4);
+    buildQuantity(item)
+    {
+        const quantity = this.createElement('div', 'quantity', 'Quantity:');
+        const decrease = this.buildQuantityButton(item, '−', -1);
+        const increase = this.buildQuantityButton(item, '+', 1);
+        decrease.disabled = item.quantity <= 1;
+        increase.disabled = item.quantity >= maxCartQuantity;
+        quantity.append(decrease, this.createElement('span', '', item.quantity), increase);
+        return quantity;
+    }
 
-        let photoDiv = document.createElement("div");
-        photoDiv.classList.add("photo")
-        let img = document.createElement("img");
-        img.alt = item.product.name;
-        photoDiv.appendChild(img);
-        productService.loadCover(img, item.product.imageUrl);
-        let priceH4 = document.createElement("h4");
-        priceH4.classList.add("price");
-        priceH4.innerText = this.currency.format(item.product.price);
-        photoDiv.appendChild(priceH4);
-        outerDiv.appendChild(photoDiv);
-
-        let descriptionDiv = document.createElement("div");
-        descriptionDiv.innerText = item.product.description;
-        outerDiv.appendChild(descriptionDiv);
-
-        const unitPriceLabel = document.createElement('p');
-        unitPriceLabel.textContent = `${item.quantity} × ${this.currency.format(item.product.price)}`;
-        outerDiv.append(this.buildQuantityForm(item), unitPriceLabel);
-        parent.appendChild(outerDiv);
+    buildQuantityButton(item, symbol, change)
+    {
+        const { productId } = item.product;
+        const button = this.createButton('quantity-button', symbol, () => {
+            this.focusControl = button.dataset.control;
+            this.updateQuantity(productId, item.quantity + change);
+        });
+        button.dataset.control = `${productId}${symbol}`;
+        return button;
     }
 }
 
