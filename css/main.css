@@ -58,6 +58,8 @@ html
 
 body
 {
+    display: flex;
+    flex-direction: column;
     position: relative;
     isolation: isolate;
     min-height: 100vh;
@@ -367,8 +369,11 @@ header nav a:is(:hover, .current)
 main
 {
     display: grid;
+    flex: 1 0 auto;
     grid-template-columns: 350px auto;
-    height: 87vh;
+    align-content: start;
+    box-sizing: border-box;
+    width: 100%;
 }
 
 main > .filter-box
@@ -1610,3 +1615,74 @@ main:has(> .sign-in-card)
     font-weight: 500;
 }
 
+.site-footer
+{
+    margin-top: 64px;
+    padding: 48px 0 32px;
+    color: var(--saturn-cloud);
+    background: var(--saturn-ink);
+}
+
+.footer-columns
+{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 32px 40px;
+    box-sizing: border-box;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--page-gutter);
+    font-size: 14px;
+}
+
+.footer-brand
+{
+    max-width: 320px;
+}
+
+.footer-name
+{
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.site-footer h2
+{
+    margin: 0 0 8px;
+    color: var(--saturn-lavender);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.site-footer nav
+{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.site-footer a,
+.site-footer a:hover
+{
+    padding-block: 4px;
+    color: var(--saturn-cloud);
+    text-decoration: none;
+}
+
+.site-footer a:hover
+{
+    text-decoration: underline;
+}
+
+/* Keep the full page loading screen on its own. */
+body:has(.loading-screen.full) .site-footer
+{
+    display: none;
+}
