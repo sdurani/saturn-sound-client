@@ -2293,6 +2293,19 @@ main:has(> .sign-in-card)
     text-decoration: underline;
 }
 
+.site-footer .social-link
+{
+    display: inline-block;
+    margin-left: 4px;
+    padding: 4px;
+    vertical-align: middle;
+}
+
+.site-footer .social-link:hover
+{
+    color: var(--saturn-pink);
+}
+
 /* Keep the full page loading screen on its own. */
 body:has(.loading-screen.full) .site-footer
 {
