@@ -1951,6 +1951,76 @@ main:has(> .product-detail)
     width: 100%;
 }
 
+/* Keeps the cover in view beside a long tracklist */
+@media (min-width: 761px)
+{
+    .detail-cover
+    {
+        position: sticky;
+        top: 26px;
+    }
+}
+
+.tracklist
+{
+    margin-top: 40px;
+}
+
+.tracklist-heading
+{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--saturn-ink);
+}
+
+.tracklist-heading h2
+{
+    margin: 0;
+    font-size: 24px;
+}
+
+.tracklist-heading p
+{
+    margin: 0;
+    color: var(--saturn-ink-muted);
+    font-size: 14px;
+}
+
+.tracklist ol
+{
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tracklist li
+{
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--saturn-border);
+    line-height: 1.4;
+}
+
+.track-title
+{
+    font-weight: 500;
+    overflow-wrap: break-word;
+}
+
+.track-number,
+.track-length
+{
+    color: var(--saturn-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
 @media (max-width: 1100px)
 {
     .product-detail

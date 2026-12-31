@@ -323,6 +323,7 @@ class ProductService {
             rendered = await templateBuilder.build('product-detail', data, 'main', () => {
                 this.loadCover(main.querySelector('img[data-cover]'), product.imageUrl);
                 this.enableButtons();
+                this.loadTracks(productId);
             }, isCurrent);
         }
         catch (error)
@@ -339,6 +340,39 @@ class ProductService {
         {
             showCatalogStatus(main, 'Could not load this product.', () => this.loadProduct(productId));
         }
+    }
+
+    // Accessories have no songs, so their page shows no tracklist.
+    async loadTracks(productId)
+    {
+        const target = document.getElementById('tracklist');
+
+        try
+        {
+            const { data: tracks } = await axios.get(`${config.baseUrl}/products/${productId}/tracks`);
+            if (!tracks.length || !target.isConnected) return;
+
+            const totalSeconds = tracks.reduce((sum, track) => sum + track.durationSeconds, 0);
+            const songs = tracks.length === 1 ? '1 song' : `${tracks.length} songs`;
+            const data = {
+                summary: `${songs}, ${Math.round(totalSeconds / 60)} min`,
+                tracks: tracks.map(track => ({ ...track, length: this.formatLength(track.durationSeconds) }))
+            };
+            await templateBuilder.build('tracklist', data, target.id, null, () => target.isConnected);
+        }
+        catch (error)
+        {
+            // The rest of the page still works without the songs.
+            console.log(error);
+        }
+    }
+
+    // Turns 259 seconds into 4:19.
+    formatLength(seconds)
+    {
+        const minutes = Math.floor(seconds / 60);
+        const remaining = String(seconds % 60).padStart(2, '0');
+        return `${minutes}:${remaining}`;
     }
 
     enableButtons()

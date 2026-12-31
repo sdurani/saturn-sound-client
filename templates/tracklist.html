@@ -1,0 +1,15 @@
+<section class="tracklist" aria-labelledby="tracklist-title">
+    <div class="tracklist-heading">
+        <h2 id="tracklist-title">Tracklist</h2>
+        <p>{{summary}}</p>
+    </div>
+    <ol>
+        {{#tracks}}
+        <li>
+            <span class="track-number" aria-hidden="true">{{trackNumber}}</span>
+            <span class="track-title">{{title}}</span>
+            <span class="track-length">{{length}}</span>
+        </li>
+        {{/tracks}}
+    </ol>
+</section>
