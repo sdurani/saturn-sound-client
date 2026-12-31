@@ -66,6 +66,8 @@ class UserService {
         const session = this.currentUser;
         templateBuilder.build('header', user, 'header-user',
             () => {
+                // The header holds the search box, so keep what was typed in it.
+                document.getElementById('search-text').value = productService?.searchText ?? '';
                 highlightCurrentPage();
                 cartService?.updateCartDisplay();
             },

@@ -1,17 +1,11 @@
 let productService;
 
-// Shown on the home page in this order. Names must match the database.
-const featuredNames = [
-    'SZA - Ctrl Vinyl',
-    'The Smashing Pumpkins - Siamese Dream Vinyl',
-    'Clairo - Charm Vinyl'
-];
-
 class ProductService {
 
     latestSearch = 0;
     products = null;
     searchText = '';
+    sortOrder = 'newest';
 
 
     filter = {
@@ -70,6 +64,7 @@ class ProductService {
 
         image.addEventListener('error', showUnavailable, { once: true });
         image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
+        image.loading = 'lazy';
         image.src = `./images/products/${encodeURIComponent(fileName)}`;
     }
 
@@ -117,7 +112,6 @@ class ProductService {
         this.clearMinPriceFilter();
         this.clearMaxPriceFilter();
         this.clearSubcategoryFilter();
-        this.searchText = '';
     }
 
     setSearchText(text)
@@ -125,6 +119,39 @@ class ProductService {
         this.searchText = text.trim();
         // While a request is loading, its results will use the new text.
         if (this.products) this.showResults();
+    }
+
+    setSortOrder(order)
+    {
+        this.sortOrder = order;
+        if (this.products) this.showResults();
+    }
+
+    // The API returns every match, so the page can sort them itself.
+    sortProducts(products)
+    {
+        if (this.sortOrder === 'price-low') return [...products].sort((a, b) => a.price - b.price);
+        if (this.sortOrder === 'price-high') return [...products].sort((a, b) => b.price - a.price);
+        if (this.sortOrder === 'artist')
+        {
+            // Accessories have no artist, so they sort by their name.
+            const key = product => {
+                const { artist, title } = this.splitName(product.name);
+                return artist ? `${artist} ${title}` : title;
+            };
+            return [...products].sort((a, b) => key(a).localeCompare(key(b)));
+        }
+        return this.newestFirst(products);
+    }
+
+    showCount(products)
+    {
+        const count = document.getElementById('result-count');
+        if (!count) return;
+
+        const allRecords = products.every(product => product.categoryId !== 3);
+        const word = allRecords ? 'record' : 'item';
+        count.textContent = products.length === 1 ? `1 ${word}` : `${products.length} ${word}s`;
     }
 
     // Ignore capital letters and accents, so "motorhead" finds "Motörhead".
@@ -142,23 +169,27 @@ class ProductService {
         });
     }
 
-    async search(onProductsLoaded)
+    async getAllProducts()
+    {
+        const { data: products } = await axios.get(`${config.baseUrl}/products`);
+        return products;
+    }
+
+    async search(isFirstLoad = false)
     {
         const results = document.getElementById('catalog-results');
         if (!results) return;
 
         const searchId = ++this.latestSearch;
         this.products = null;
+        document.getElementById('result-count').textContent = '';
         // The first load fills the page. Later ones keep the filters in place.
-        showLoading(results, Boolean(onProductsLoaded));
+        showLoading(results, isFirstLoad);
 
         try
         {
             const { data: products } = await axios.get(`${config.baseUrl}/products${this.queryString()}`);
-            if (!results.isConnected) return;
-
-            onProductsLoaded?.(products);
-            if (searchId !== this.latestSearch) return;
+            if (!results.isConnected || searchId !== this.latestSearch) return;
 
             this.products = products;
             await this.showResults();
@@ -168,7 +199,9 @@ class ProductService {
             console.log(error);
             if (results.isConnected && searchId === this.latestSearch)
             {
-                const retry = onProductsLoaded ? loadShop : () => this.search();
+                const retry = isFirstLoad
+                    ? () => loadShop(shopView, { keepSearch: true })
+                    : () => this.search();
                 showCatalogStatus(results, 'Could not load products.', retry);
             }
         }
@@ -181,16 +214,25 @@ class ProductService {
 
         const searchId = ++this.latestSearch;
         const shouldRender = () => results.isConnected && searchId === this.latestSearch;
-        const matches = this.findMatches();
+        const matches = this.sortProducts(this.findMatches());
+        this.showCount(matches);
         const isFiltered = Boolean(this.queryString() || this.searchText);
         const rendered = await this.renderCards(results, matches, isFiltered, shouldRender);
         if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
     }
 
+    // Records already say what they are by their sleeve, so the card drops "Vinyl" from the title.
+    cardData(product)
+    {
+        const { artist, title } = this.splitName(product.name);
+        const isVinyl = product.categoryId === 1;
+        return { ...product, artist, title: isVinyl ? title.replace(/ Vinyl(?=$| \()/, '') : title, kind: isVinyl ? 'is-vinyl' : '' };
+    }
+
     renderCards(target, products, isFiltered, shouldRender)
     {
         const data = {
-            products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
+            products: products.map(product => this.cardData(product)),
             noMatches: products.length === 0 && isFiltered,
             catalogEmpty: products.length === 0 && !isFiltered
         };
@@ -200,9 +242,15 @@ class ProductService {
         }, shouldRender);
     }
 
-    async loadFeatured()
+    // Product ids count up, so the highest ones were added last.
+    newestFirst(products)
     {
-        const target = document.getElementById('featured-records');
+        return [...products].sort((a, b) => b.productId - a.productId);
+    }
+
+    async loadNewest()
+    {
+        const target = document.getElementById('newest-records');
         if (!target) return;
 
         showLoading(target);
@@ -210,11 +258,10 @@ class ProductService {
 
         try
         {
-            const { data: products } = await axios.get(`${config.baseUrl}/products`);
-            const featured = featuredNames
-                .map(name => products.find(product => product.name === name))
-                .filter(Boolean);
-            rendered = await this.renderCards(target, featured, false, () => target.isConnected);
+            const products = await this.getAllProducts();
+            const records = products.filter(product => product.categoryId === 1);
+            const newest = this.newestFirst(records).slice(0, 4);
+            rendered = await this.renderCards(target, newest, false, () => target.isConnected);
         }
         catch (error)
         {
@@ -223,7 +270,7 @@ class ProductService {
 
         if (!rendered && target.isConnected)
         {
-            showCatalogStatus(target, 'Could not load featured records.', () => this.loadFeatured());
+            showCatalogStatus(target, 'Could not load the newest records.', () => this.loadNewest());
         }
     }
 

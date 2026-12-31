@@ -1,10 +1,5 @@
-<h1 class="page-title">Shop vinyl</h1>
+<h1 class="page-title" id="shop-title">Shop all</h1>
 <div class="filter-box">
-    <div class="filter">
-        <label for="search-text">Search</label>
-        <input type="search" id="search-text" class="form-control" placeholder="Search by name" autocomplete="off" oninput="setSearchText(this)">
-    </div>
-
     <div class="filter">
         <label for="category-select">Category</label>
         <select id="category-select" class="form-select" disabled onchange="setCategory(this)">
@@ -37,4 +32,16 @@
         </select>
     </div>
 </div>
-<div id="catalog-results" class="content"></div>
+<div class="results">
+    <div class="results-bar">
+        <p id="result-count" role="status"></p>
+        <label for="sort-select">Sort by</label>
+        <select id="sort-select" class="form-select" onchange="setSort(this)">
+            <option value="newest">Newest</option>
+            <option value="price-low">Price: low to high</option>
+            <option value="price-high">Price: high to low</option>
+            <option value="artist">Artist: A to Z</option>
+        </select>
+    </div>
+    <div id="catalog-results" class="content"></div>
+</div>
