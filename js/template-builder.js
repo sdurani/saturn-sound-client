@@ -1,12 +1,13 @@
 let templateBuilder = {};
 
+// Templates end in .mustache because Live Server adds its own code to .html files, which breaks them.
 class TemplateBuilder
 {
     async build(templateName, value, target, callback, shouldRender)
     {
         try
         {
-            const response = await axios.get(`templates/${templateName}.html`);
+            const response = await axios.get(`templates/${templateName}.mustache`);
             if (shouldRender && !shouldRender()) return false;
 
             document.getElementById(target).innerHTML = Mustache.render(response.data, value);
@@ -27,7 +28,7 @@ class TemplateBuilder
 
     append(templateName, value, target)
     {
-        axios.get(`templates/${templateName}.html`)
+        axios.get(`templates/${templateName}.mustache`)
              .then(response => {
                  try
                  {
