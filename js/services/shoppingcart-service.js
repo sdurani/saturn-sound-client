@@ -8,6 +8,7 @@ class ShoppingCartService {
     cartReady = false;
     pendingMessage = '';
     checkoutMessage = '';
+    checkoutMessageShown = false;
     placedOrderId = null;
     thankYouShown = false;
     placingOrder = false;
@@ -32,7 +33,7 @@ class ShoppingCartService {
             this.cart = { items: [], total: 0 };
             this.cartReady = false;
             this.pendingMessage = '';
-            this.checkoutMessage = '';
+            this.clearCheckoutMessage();
             this.placedOrderId = null;
             this.queuedAdds = [];
             this.resetQuote();
@@ -102,7 +103,7 @@ class ShoppingCartService {
             'Adding to bag…',
             () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
             response => {
-                this.checkoutMessage = '';
+                this.clearCheckoutMessage();
                 this.placedOrderId = null;
                 this.setCart(response.data);
                 this.showAdded(button);
@@ -149,6 +150,7 @@ class ShoppingCartService {
             'Updating quantity…',
             () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
             response => {
+                this.clearCheckoutMessage();
                 const before = this.countItems();
                 this.setCart(response.data);
                 if (this.countItems() > before) this.bounceCount();
@@ -165,6 +167,7 @@ class ShoppingCartService {
             'Removing item…',
             () => axios.delete(url, { headers: userService.getHeader() }),
             response => {
+                this.clearCheckoutMessage();
                 this.setCart(response.data);
                 showToast('Removed successfully');
             },
@@ -206,6 +209,9 @@ class ShoppingCartService {
             this.thankYouShown = false;
         }
 
+        // A checkout message is only for the visit it appeared on.
+        if (this.checkoutMessageShown) this.clearCheckoutMessage();
+
         const main = document.getElementById('main');
         this.cartView = this.createElement('div', 'cart-page');
         main.replaceChildren(this.cartView);
@@ -236,7 +242,11 @@ class ShoppingCartService {
             return;
         }
 
-        if (this.checkoutMessage) this.showCartMessage();
+        if (this.checkoutMessage)
+        {
+            this.showCartMessage();
+            this.checkoutMessageShown = true;
+        }
 
         const itemList = this.createElement('section', 'cart-items');
         for (const item of this.cart.items) itemList.append(this.buildItem(item));
@@ -259,6 +269,12 @@ class ShoppingCartService {
         this.quoteVersion++;
         this.quoteLoading = false;
         this.quoteFailed = false;
+    }
+
+    clearCheckoutMessage()
+    {
+        this.checkoutMessage = '';
+        this.checkoutMessageShown = false;
     }
 
     resetCode()
@@ -496,7 +512,7 @@ class ShoppingCartService {
         const session = this.syncSession();
         if (!this.cartReady || !this.cart.items.length || this.pendingMessage) return;
 
-        this.checkoutMessage = '';
+        this.clearCheckoutMessage();
         this.placingOrder = true;
         await this.runCartRequest(
             'Placing your order…',
@@ -517,7 +533,7 @@ class ShoppingCartService {
                 const status = error.response?.status;
                 if (status === 400)
                 {
-                    this.checkoutMessage = 'Checkout was rejected. Check your shipping address and reload your bag.';
+                    this.checkoutMessage = 'Add your full shipping address to check out.';
                 }
                 else if (status === 401 || status === 403)
                 {
@@ -551,7 +567,7 @@ class ShoppingCartService {
             'Emptying your bag…',
             () => axios.delete(`${config.baseUrl}/cart`, { headers: userService.getHeader() }),
             response => {
-                this.checkoutMessage = '';
+                this.clearCheckoutMessage();
                 this.setCart(response.data);
                 showToast('Bag emptied successfully');
             },
