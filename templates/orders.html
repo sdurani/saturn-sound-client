@@ -1,0 +1,63 @@
+<section class="orders-page">
+    <h1 class="page-title">My orders</h1>
+
+    {{#orders}}
+    <details class="order-card">
+        <summary>
+            <div>
+                <h2>Order #{{orderId}}</h2>
+                <p>{{date}} &middot; {{itemCount}}</p>
+            </div>
+            <div class="order-covers">
+                {{#covers}}
+                <img data-cover="{{imageUrl}}" alt="">
+                {{/covers}}
+            </div>
+            <strong>{{total}}</strong>
+            <svg class="order-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+
+        <div class="order-body">
+            <ul class="order-items">
+                {{#items}}
+                <li class="order-item">
+                    <a class="cart-cover" href="#" tabindex="-1" onclick="showProduct({{productId}});return false;">
+                        <img data-cover="{{imageUrl}}" alt="{{name}}">
+                    </a>
+                    <div>
+                        {{#artist}}
+                        <p class="artist">{{artist}}</p>
+                        {{/artist}}
+                        <h3><a href="#" onclick="showProduct({{productId}});return false;">{{title}}</a></h3>
+                        <p>Quantity: {{quantity}}</p>
+                    </div>
+                    <strong>{{price}}</strong>
+                </li>
+                {{/items}}
+            </ul>
+
+            <div class="order-totals">
+                <p class="summary-row"><span>Subtotal</span><strong>{{subtotal}}</strong></p>
+                {{#discount}}
+                <p class="summary-row summary-discount"><span>Discount</span><strong>&minus;{{discount}}</strong></p>
+                {{/discount}}
+                <p class="summary-row"><span>Shipping</span><strong>{{shipping}}</strong></p>
+                <p class="summary-row summary-total"><span>Total</span><strong>{{total}}</strong></p>
+            </div>
+
+            <div class="order-address">
+                <h3>Shipping address</h3>
+                <p>{{address}}</p>
+                <p>{{cityLine}}</p>
+            </div>
+        </div>
+    </details>
+    {{/orders}}
+
+    {{#noOrders}}
+    <div class="cart-message">
+        <p>You haven't placed any orders yet.</p>
+        <button type="button" class="btn pill-button" onclick="loadShop('vinyl')">Shop vinyl</button>
+    </div>
+    {{/noOrders}}
+</section>

@@ -337,6 +337,12 @@ function showCart()
     cartService.loadCartPage();
 }
 
+function showOrders()
+{
+    setCurrentPage('orders');
+    ordersService.loadOrders();
+}
+
 function setSearchText(control)
 {
     productService.setSearchText(control.value);
