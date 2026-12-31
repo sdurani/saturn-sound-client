@@ -1266,6 +1266,12 @@ main:has(> :is(.cart-page, .orders-page))
     animation: spin 4s linear infinite;
 }
 
+.brand:is(:hover, :focus-visible) img,
+.footer-name:hover img
+{
+    animation: spin 4s linear infinite;
+}
+
 @keyframes spin
 {
     to
@@ -1276,7 +1282,9 @@ main:has(> :is(.cart-page, .orders-page))
 
 @media (prefers-reduced-motion: reduce)
 {
-    .spinning-saturn
+    .spinning-saturn,
+    .brand:is(:hover, :focus-visible) img,
+    .footer-name:hover img
     {
         animation: none;
     }
@@ -1900,6 +1908,9 @@ main:has(> .product-detail)
 
 .detail-cover
 {
+    position: relative;
+    /* A turning record's corners would make small screens scroll sideways. */
+    overflow-x: clip;
     display: flex;
     justify-content: center;
     padding: 8%;
@@ -1915,6 +1926,67 @@ main:has(> .product-detail)
     border-radius: 6px;
     box-shadow: 0 24px 48px rgba(33, 26, 69, 0.3);
     cursor: pointer;
+    z-index: 1;
+    transition: transform 500ms ease;
+}
+
+/* The record waits behind the cover until it is needed. */
+.detail-cover .disc
+{
+    top: 17%;
+    left: 17%;
+    width: 66%;
+    height: 66%;
+    transition: left 500ms ease;
+}
+
+.detail-cover:is(.is-vinyl, .is-cd):has(img) .disc
+{
+    display: block;
+}
+
+.detail-cover.is-cd .disc
+{
+    background:
+        radial-gradient(circle, var(--saturn-lavender) 0 7%, rgba(255, 255, 255, 0.75) 7.5% 16%, transparent 16.5%),
+        conic-gradient(#e9e9f2, #c9d8f5, #f3d3ea, #f7f2d4, #cdeee0, #e9e9f2, #bfc3d6, #f3d3ea, #d5e4fa, #e9e9f2);
+    box-shadow: 0 8px 20px rgba(33, 26, 69, 0.2);
+}
+
+/* While a preview plays, the cover makes room and the record slides out and spins. */
+.detail-cover:is(.is-vinyl, .is-cd).is-playing img
+{
+    transform: translateX(-13%) scale(0.8);
+}
+
+.detail-cover.is-playing .disc
+{
+    left: 30%;
+    animation-play-state: running;
+}
+
+/* Pointing at the cover does the same. */
+@media (hover: hover)
+{
+    .detail-cover:is(.is-vinyl, .is-cd):hover img
+    {
+        transform: translateX(-13%) scale(0.8);
+    }
+
+    .detail-cover:hover .disc
+    {
+        left: 30%;
+        animation-play-state: running;
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .detail-cover :is(img, .disc),
+    .track-progress
+    {
+        transition: none;
+    }
 }
 
 .product-detail h1
@@ -1998,13 +2070,82 @@ main:has(> .product-detail)
 
 .tracklist li
 {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 14px;
-    padding: 11px 0;
     border-bottom: 1px solid var(--saturn-border);
+}
+
+.track
+{
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto 28px;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     line-height: 1.4;
+    text-align: left;
+}
+
+.track:not(:disabled):is(:hover, :active)
+{
+    transform: none;
+    box-shadow: none;
+}
+
+.track-icon
+{
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--saturn-outline);
+    border-radius: 50%;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.track:hover .track-icon,
+.track.playing .track-icon
+{
+    border-color: var(--saturn-ink);
+    background: var(--saturn-ink);
+    color: var(--saturn-cream);
+}
+
+.track:disabled .track-icon,
+.track .pause-icon,
+.track.playing .play-icon
+{
+    display: none;
+}
+
+.track.playing .pause-icon
+{
+    display: block;
+}
+
+.track.playing .track-title
+{
+    font-weight: 700;
+}
+
+/* Fills the line under the song as its preview plays. */
+.track-progress
+{
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--saturn-ink);
+}
+
+.track.playing .track-progress
+{
+    transition: width 250ms linear;
 }
 
 .track-title
@@ -2300,6 +2441,7 @@ main:has(> .sign-in-card)
 .footer-name
 {
     display: flex;
+    width: fit-content;
     align-items: center;
     gap: 10px;
     margin: 0 0 8px;

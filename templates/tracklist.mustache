@@ -6,10 +6,18 @@
     <ol>
         {{#tracks}}
         <li>
-            <span class="track-number" aria-hidden="true">{{trackNumber}}</span>
-            <span class="track-title">{{title}}</span>
-            <span class="track-length">{{length}}</span>
+            <button type="button" class="track" data-preview="{{previewUrl}}" data-title="{{title}}" aria-label="Play a preview of {{title}}" onclick="previewPlayer.toggle(this)" {{#noPreview}}disabled{{/noPreview}}>
+                <span class="track-number">{{trackNumber}}</span>
+                <span class="track-title">{{title}}</span>
+                <span class="track-length">{{length}}</span>
+                <span class="track-icon">
+                    <svg class="play-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>
+                    <svg class="pause-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"/></svg>
+                </span>
+                <span class="track-progress"></span>
+            </button>
         </li>
         {{/tracks}}
     </ol>
+    <audio id="preview-audio" onplay="previewPlayer.update()" onpause="previewPlayer.update()" onended="previewPlayer.update()" ontimeupdate="previewPlayer.update()"></audio>
 </section>
