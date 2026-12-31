@@ -8,9 +8,18 @@ class ShoppingCartService {
     cartReady = false;
     pendingMessage = '';
     checkoutMessage = '';
+    placedOrderId = null;
+    thankYouShown = false;
     placingOrder = false;
     focusControl = '';
     queuedAdds = [];
+    quote = null;
+    quoteVersion = 0;
+    quoteLoading = false;
+    quoteFailed = false;
+    discountCode = '';
+    codeDraft = '';
+    codeMessage = '';
     currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
     syncSession()
@@ -24,7 +33,10 @@ class ShoppingCartService {
             this.cartReady = false;
             this.pendingMessage = '';
             this.checkoutMessage = '';
+            this.placedOrderId = null;
             this.queuedAdds = [];
+            this.resetQuote();
+            this.resetCode();
         }
         return session;
     }
@@ -33,6 +45,7 @@ class ShoppingCartService {
     {
         this.cart = { items: Object.values(data.items), total: data.total };
         this.cartReady = true;
+        this.resetQuote();
         this.updateCartDisplay();
     }
 
@@ -89,8 +102,10 @@ class ShoppingCartService {
             () => axios.post(`${config.baseUrl}/cart/products/${productId}`, undefined, { headers: userService.getHeader() }),
             response => {
                 this.checkoutMessage = '';
+                this.placedOrderId = null;
                 this.setCart(response.data);
                 this.showAdded(button);
+                this.bounceCount();
             },
             () => {
                 this.resetAddButton(button);
@@ -119,6 +134,7 @@ class ShoppingCartService {
     {
         this.setAddButton(button, button.querySelector('.button-label') ? 'Added to bag' : 'Added to bag ✓');
         button.classList.add('added');
+        window.sparkleBurst?.(button);
         button.addedTimer = setTimeout(() => this.resetAddButton(button), 2000);
     }
 
@@ -131,7 +147,12 @@ class ShoppingCartService {
         return this.runCartRequest(
             'Updating quantity…',
             () => axios.put(url, { quantity }, { headers: userService.getHeader() }),
-            response => this.setCart(response.data),
+            response => {
+                const before = this.countItems();
+                this.setCart(response.data);
+                if (this.countItems() > before) this.bounceCount();
+                showToast('Updated successfully');
+            },
             () => templateBuilder.append('error', { error: 'Quantity update failed. Try again.' }, 'errors')
         );
     }
@@ -142,7 +163,10 @@ class ShoppingCartService {
         return this.runCartRequest(
             'Removing item…',
             () => axios.delete(url, { headers: userService.getHeader() }),
-            response => this.setCart(response.data),
+            response => {
+                this.setCart(response.data);
+                showToast('Removed successfully');
+            },
             () => templateBuilder.append('error', { error: 'Remove failed. Try again.' }, 'errors')
         );
     }
@@ -174,6 +198,13 @@ class ShoppingCartService {
         this.syncSession();
         if (!userService.isLoggedIn()) return;
 
+        // The thank you note is for the order just placed, not for every later visit.
+        if (this.thankYouShown)
+        {
+            this.placedOrderId = null;
+            this.thankYouShown = false;
+        }
+
         const main = document.getElementById('main');
         this.cartView = this.createElement('div', 'cart-page');
         main.replaceChildren(this.cartView);
@@ -186,7 +217,9 @@ class ShoppingCartService {
         if (!this.cartView?.isConnected || !userService.isLoggedIn() ||
             this.cartSession !== userService.getCurrentUser()) return;
 
-        this.cartView.replaceChildren(this.createElement('h1', 'page-title', 'Your bag'));
+        const heading = this.createElement('div', 'cart-heading');
+        heading.append(this.createElement('h1', 'page-title', 'Your bag'));
+        this.cartView.replaceChildren(heading);
 
         if (!this.cartReady)
         {
@@ -197,7 +230,8 @@ class ShoppingCartService {
 
         if (!this.cart.items.length)
         {
-            this.showCartMessage('Your bag is empty.', 'Shop vinyl', loadShop);
+            if (this.placedOrderId) this.showThankYou();
+            else this.showCartMessage('Your bag is empty.', 'Shop vinyl', () => loadShop('vinyl'));
             return;
         }
 
@@ -205,7 +239,7 @@ class ShoppingCartService {
 
         const itemList = this.createElement('section', 'cart-items');
         for (const item of this.cart.items) itemList.append(this.buildItem(item));
-        itemList.append(this.createButton('link-button', 'Empty bag', () => this.clearCart()));
+        heading.append(this.createButton('link-button', 'Empty bag', () => this.clearCart()));
 
         const layout = this.createElement('div', 'cart-layout');
         layout.append(itemList, this.buildSummary());
@@ -213,6 +247,67 @@ class ShoppingCartService {
 
         if (this.pendingMessage) this.disableCart();
         else this.restoreFocus();
+
+        if (!this.quote && !this.quoteLoading && !this.quoteFailed) this.refreshQuote();
+    }
+
+    // A changed bag needs a new price, so any answer still on its way is out of date.
+    resetQuote()
+    {
+        this.quote = null;
+        this.quoteVersion++;
+        this.quoteLoading = false;
+        this.quoteFailed = false;
+    }
+
+    resetCode()
+    {
+        this.discountCode = '';
+        this.codeDraft = '';
+        this.codeMessage = '';
+    }
+
+    // Asks the API what the bag costs with shipping, and with a discount code if there is one.
+    async refreshQuote(code = this.discountCode)
+    {
+        const version = ++this.quoteVersion;
+        this.quoteLoading = true;
+        this.quoteFailed = false;
+
+        try
+        {
+            const { data } = await axios.get(`${config.baseUrl}/orders/quote`, {
+                headers: userService.getHeader(),
+                params: code ? { code } : {}
+            });
+            if (version !== this.quoteVersion) return;
+
+            this.quote = data;
+            this.discountCode = data.discountCode ?? '';
+            this.codeMessage = code && !data.discountCode ? "That code didn't work." : '';
+        }
+        catch (error)
+        {
+            if (version !== this.quoteVersion) return;
+
+            console.log(error);
+            this.quoteFailed = true;
+        }
+
+        this.quoteLoading = false;
+        this.showSummary();
+    }
+
+    // Redraws only the order summary, so the rest of the bag stays put.
+    showSummary()
+    {
+        const summary = this.cartView?.querySelector('.order-summary');
+        if (!summary) return;
+
+        const focused = summary.contains(document.activeElement);
+        summary.replaceWith(this.buildSummary());
+        if (this.pendingMessage) this.disableCart();
+        else if (focused) this.cartView.querySelector('.code-input, .remove-code')?.focus();
     }
 
     disableCart()
@@ -247,6 +342,46 @@ class ShoppingCartService {
         this.cartView.append(notice);
     }
 
+    showThankYou()
+    {
+        const note = this.createElement('div', 'cart-message thank-you');
+
+        // People who turn motion off get a still picture of the puppy.
+        const picture = this.createElement('picture', '');
+        const still = this.createElement('source', '');
+        still.media = '(prefers-reduced-motion: reduce)';
+        still.srcset = './images/thank-you-puppy-still.png';
+        const puppy = this.createElement('img', '');
+        puppy.src = './images/thank-you-puppy.gif';
+        puppy.alt = 'A happy French bulldog puppy on a swing';
+        puppy.width = 200;
+        puppy.height = 268;
+        picture.append(still, puppy);
+
+        note.append(
+            picture,
+            this.createElement('h2', '', 'Thank you!'),
+            this.buildThankYouLine(),
+            this.createButton('btn pill-button', 'Keep browsing', () => loadShop())
+        );
+        this.cartView.append(note);
+        this.thankYouShown = true;
+    }
+
+    buildThankYouLine()
+    {
+        const line = this.createElement('p', '', `Order #${this.placedOrderId} is in. We're packing it up with a little `);
+
+        // The Saturn stays on the same line as the last word.
+        const ending = this.createElement('span', 'last-word', 'stardust.');
+        const saturn = this.createElement('img', 'spinning-saturn');
+        saturn.src = './images/logo.svg';
+        saturn.alt = '';
+        ending.append(saturn);
+        line.append(ending);
+        return line;
+    }
+
     createElement(tag, className, text = '')
     {
         const element = document.createElement(tag);
@@ -268,11 +403,84 @@ class ShoppingCartService {
         const summary = this.createElement('aside', 'order-summary');
         summary.append(
             this.createElement('h2', '', 'Order summary'),
-            this.buildSummaryRow('Subtotal', this.createElement('strong', '', this.currency.format(this.cart.total))),
-            this.buildSummaryRow('Shipping', this.createElement('span', '', 'Calculated at checkout')),
-            this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout())
+            this.buildSummaryRow('Subtotal', this.createElement('strong', '', this.currency.format(this.cart.total)))
         );
+
+        const { quote } = this;
+        if (quote?.discountCode)
+        {
+            const percent = Math.round(quote.discountRate * 100);
+            const row = this.buildSummaryRow(
+                `${quote.discountName} (${percent}%)`,
+                this.createElement('strong', '', `−${this.currency.format(quote.discountAmount)}`)
+            );
+            row.classList.add('summary-discount');
+            row.firstChild.append(this.createButton('link-button summary-link remove-code', 'Remove', () => {
+                this.resetCode();
+                this.resetQuote();
+                this.showSummary();
+                this.refreshQuote();
+            }));
+            summary.append(row);
+        }
+
+        summary.append(...this.buildShipping());
+        if (quote && quote.shippingAmount !== null)
+        {
+            const total = this.buildSummaryRow('Total', this.createElement('strong', '', this.currency.format(quote.total)));
+            total.classList.add('summary-total');
+            summary.append(total);
+        }
+
+        if (!this.discountCode) summary.append(this.buildDiscountCode());
+        summary.append(this.createButton('btn pill-button checkout-button', 'Checkout', () => this.checkout()));
         return summary;
+    }
+
+    buildShipping()
+    {
+        const { quote } = this;
+        if (!quote)
+        {
+            const waiting = this.quoteFailed ? 'Calculated at checkout' : 'Working it out…';
+            return [this.buildSummaryRow('Shipping', this.createElement('span', '', waiting))];
+        }
+
+        const hasAddress = quote.shippingAmount !== null;
+        const value = hasAddress
+            ? this.createElement('strong', '', this.currency.format(quote.shippingAmount))
+            : this.createElement('span', '', 'Needs your state');
+        const row = this.buildSummaryRow('Shipping', value);
+        row.firstChild.append(this.createButton('link-button summary-link',
+            hasAddress ? 'Change address' : 'Add your address', editProfile));
+        return [row];
+    }
+
+    buildDiscountCode()
+    {
+        const box = this.createElement('div', 'discount');
+        const form = this.createElement('form', 'code-form');
+        const input = this.createElement('input', 'code-input');
+        input.type = 'text';
+        input.placeholder = 'Discount code';
+        input.setAttribute('aria-label', 'Discount code');
+        input.autocomplete = 'off';
+        input.maxLength = 40;
+        input.value = this.codeDraft;
+        input.addEventListener('input', () => this.codeDraft = input.value);
+        const apply = this.createElement('button', 'code-apply', 'Apply');
+        apply.type = 'submit';
+        form.append(input, apply);
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const code = this.codeDraft.trim();
+            if (code) this.refreshQuote(code);
+        });
+
+        const message = this.createElement('p', 'code-message', this.codeMessage);
+        message.setAttribute('role', 'status');
+        box.append(form, message);
+        return box;
     }
 
     buildSummaryRow(label, value)
@@ -293,6 +501,7 @@ class ShoppingCartService {
             'Placing your order…',
             () => axios.post(`${config.baseUrl}/orders`, undefined, {
                 headers: userService.getHeader(),
+                params: this.discountCode ? { code: this.discountCode } : {},
                 timeout: 15000
             }),
             response => {
@@ -300,13 +509,14 @@ class ShoppingCartService {
                     response.data.orderId <= 0) throw new Error('Missing order confirmation.');
 
                 this.setCart({ items: {}, total: 0 });
-                this.checkoutMessage = `Order #${response.data.orderId} placed.`;
+                this.resetCode();
+                this.placedOrderId = response.data.orderId;
             },
             async error => {
                 const status = error.response?.status;
                 if (status === 400)
                 {
-                    this.checkoutMessage = 'Checkout was rejected. Review your shipping profile and reload your bag.';
+                    this.checkoutMessage = 'Checkout was rejected. Check your shipping address and reload your bag.';
                 }
                 else if (status === 401 || status === 403)
                 {
@@ -342,6 +552,7 @@ class ShoppingCartService {
             response => {
                 this.checkoutMessage = '';
                 this.setCart(response.data);
+                showToast('Bag emptied successfully');
             },
             () => templateBuilder.append('error', { error: 'Could not empty your bag.' }, 'errors')
         );
@@ -352,8 +563,23 @@ class ShoppingCartService {
         const badge = document.getElementById('cart-items');
         if (!badge) return;
 
-        const count = this.cart.items.reduce((total, item) => total + item.quantity, 0);
-        badge.textContent = count || '';
+        badge.textContent = this.countItems() || '';
+    }
+
+    countItems()
+    {
+        return this.cart.items.reduce((total, item) => total + item.quantity, 0);
+    }
+
+    // A little hop on the number beside the bag, to show something went in.
+    bounceCount()
+    {
+        const badge = document.getElementById('cart-items');
+        if (!badge) return;
+
+        badge.classList.remove('bounce');
+        void badge.offsetWidth; // lets the animation start again
+        badge.classList.add('bounce');
     }
 
     buildItem(item)

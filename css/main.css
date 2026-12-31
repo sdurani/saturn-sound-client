@@ -8,7 +8,7 @@
     --saturn-pink: #f4bfd6;
     --saturn-surface: rgba(255, 255, 255, 0.6);
     --saturn-border: rgba(33, 26, 69, 0.22);
-    --saturn-gradient: linear-gradient(178deg, #c3c0f2 0%, #d9c8ef 34%, #efd3e6 68%, #fadfd4 100%);
+    --saturn-gradient: linear-gradient(178deg, #c6c0f1 0%, #e3c5e4 22%, #f7c9c8 48%, #ffcbab 76%, #ffd5b3 100%);
     --saturn-cream: #fbf9ff;
     --saturn-outline: #6a628f;
     --saturn-card: rgba(255, 255, 255, 0.42);
@@ -313,6 +313,37 @@ header nav a:is(:hover, .current)
 .bag-count:empty
 {
     display: none;
+}
+
+.bag-count.bounce
+{
+    animation: bounce 600ms ease;
+}
+
+@keyframes bounce
+{
+    30%
+    {
+        transform: translateY(-4px) scale(1.6);
+    }
+
+    55%
+    {
+        transform: scale(0.85);
+    }
+
+    75%
+    {
+        transform: scale(1.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .bag-count.bounce
+    {
+        animation: none;
+    }
 }
 
 /* Below this width the category links get their own row. */
@@ -909,6 +940,19 @@ main:has(> .cart-page)
     padding: 36px var(--page-gutter) 48px;
 }
 
+/* As wide as the list of records, so Empty bag sits above the Remove links. */
+.cart-heading
+{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px 24px;
+    box-sizing: border-box;
+    max-width: calc(100% - 396px);
+    padding-right: 36px;
+}
+
 .cart-layout,
 .cart-message
 {
@@ -1060,6 +1104,85 @@ main:has(> .cart-page)
     line-height: 24px;
 }
 
+.summary-row span:first-child
+{
+    min-width: 0;
+}
+
+.summary-row strong
+{
+    white-space: nowrap;
+}
+
+.summary-total
+{
+    margin-top: 16px;
+    padding-top: 13px;
+    border-top: 1px solid var(--saturn-border);
+    font-size: 20px;
+}
+
+.summary-link
+{
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.summary-discount
+{
+    font-size: 15px;
+    color: #1d6b45;
+}
+
+.discount
+{
+    margin: 8px 0 16px;
+}
+
+.code-form
+{
+    display: flex;
+    gap: 8px;
+}
+
+.code-input
+{
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--saturn-outline);
+    border-radius: 999px;
+    color: var(--saturn-ink);
+    background: var(--saturn-cream);
+}
+
+.code-apply
+{
+    height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--saturn-ink);
+    border-radius: 999px;
+    color: var(--saturn-ink);
+    background: transparent;
+    font-weight: 700;
+}
+
+.code-message
+{
+    color: #8f1239;
+    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.code-message:empty
+{
+    display: none;
+}
+
 .checkout-button
 {
     width: 100%;
@@ -1081,8 +1204,61 @@ main:has(> .cart-page)
     margin-top: 20px;
 }
 
+.thank-you picture img
+{
+    max-width: 100%;
+    height: auto;
+    border-radius: 20px;
+}
+
+.free-note
+{
+    display: block;
+}
+
+.last-word
+{
+    white-space: nowrap;
+}
+
+.spinning-saturn
+{
+    width: 34px;
+    height: 34px;
+    margin-left: 6px;
+    vertical-align: middle;
+    animation: spin 4s linear infinite;
+}
+
+@keyframes spin
+{
+    to
+    {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .spinning-saturn
+    {
+        animation: none;
+    }
+}
+
+.thank-you h2
+{
+    margin: 16px 0 8px;
+    font-size: 44px;
+}
+
 @media (max-width: 1100px)
 {
+    .cart-heading
+    {
+        max-width: none;
+    }
+
     .cart-layout
     {
         grid-template-columns: minmax(0, 1fr);
@@ -1091,6 +1267,11 @@ main:has(> .cart-page)
 
 @media (max-width: 760px)
 {
+    .cart-heading
+    {
+        padding-right: 16px;
+    }
+
     .cart-item
     {
         grid-template-columns: 80px minmax(0, 1fr) auto;
@@ -1136,6 +1317,14 @@ main:has(> .cart-page)
     border-radius: 14px;
     background: var(--saturn-card);
     overflow: hidden;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+/* The card lifts with a soft glow under the pointer or the keyboard. */
+.product:is(:hover, :has(:focus-visible)) .tile
+{
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(255, 244, 236, 0.85);
 }
 
 /* The sleeve sits a little left of centre, so a record can peek out on the right. */
@@ -1146,11 +1335,18 @@ main:has(> .cart-page)
     left: 16%;
     width: 68%;
     height: 68%;
+    transition: left 350ms ease;
 }
 
 .product.is-vinyl .photo
 {
     left: 11%;
+}
+
+/* The sleeve makes room, so more of the spinning record shows. */
+.product.is-vinyl:is(:hover, :has(:focus-visible)) .photo
+{
+    left: 4%;
 }
 
 .product .photo > img
@@ -1179,11 +1375,15 @@ main:has(> .cart-page)
     width: 68%;
     height: 68%;
     border-radius: 50%;
+    /* Two soft shines go round with the record, so you can see it turn. */
     background:
         radial-gradient(circle, var(--saturn-cloud) 0 2.5%, var(--saturn-lavender) 3% 17%, transparent 17.5%),
+        conic-gradient(transparent 30deg, rgba(255, 255, 255, 0.22) 60deg, transparent 90deg 210deg,
+            rgba(255, 255, 255, 0.22) 240deg, transparent 270deg),
         repeating-radial-gradient(circle, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 5px),
         #131116;
     transition: left 350ms ease;
+    animation: spin 4s linear infinite paused;
 }
 
 .product.is-vinyl .disc
@@ -1191,9 +1391,10 @@ main:has(> .cart-page)
     display: block;
 }
 
-.product:hover .disc
+.product:is(:hover, :has(:focus-visible)) .disc
 {
-    left: 30%;
+    left: 31%;
+    animation-play-state: running;
 }
 
 /* The description covers the card while the pointer is on the record's name. */
@@ -1307,6 +1508,19 @@ main:has(> .cart-page)
     font-size: 13px;
 }
 
+.product .pick-note
+{
+    margin: 10px 0 0;
+    color: var(--saturn-ink-muted);
+    font-size: 14px;
+    font-style: italic;
+}
+
+.product .pick-note:empty
+{
+    display: none;
+}
+
 @media (max-width: 760px)
 {
     .blurb
@@ -1320,10 +1534,22 @@ main:has(> .cart-page)
 @media (prefers-reduced-motion: reduce)
 {
     .disc,
+    .tile,
+    .product .photo,
     .blurb,
     .button-label
     {
         transition: none;
+    }
+
+    .disc
+    {
+        animation: none;
+    }
+
+    .product:is(:hover, :has(:focus-visible)) .tile
+    {
+        transform: none;
     }
 }
 
@@ -1615,6 +1841,52 @@ main:has(> .sign-in-card)
     font-weight: 500;
 }
 
+.bag-toast
+{
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 1001;
+    padding: 14px 24px;
+    border-radius: 999px;
+    color: var(--saturn-cloud);
+    background: var(--saturn-ink);
+    box-shadow: 0 10px 24px rgba(33, 26, 69, 0.3);
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.bag-toast:not(.open)
+{
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sparkle
+{
+    position: fixed;
+    z-index: 2000;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    animation: sparkle 850ms ease-in forwards;
+}
+
+@keyframes sparkle
+{
+    from
+    {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    to
+    {
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.2) rotate(90deg);
+    }
+}
+
 .site-footer
 {
     margin-top: 64px;
@@ -1643,11 +1915,37 @@ main:has(> .sign-in-card)
 
 .footer-name
 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0 0 8px;
     font-family: var(--font-display);
     font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.03em;
+}
+
+.footer-name img
+{
+    width: 40px;
+    height: 40px;
+}
+
+.footer-made
+{
+    box-sizing: border-box;
+    max-width: 1440px;
+    margin: 32px auto 0;
+    padding: 20px var(--page-gutter) 0;
+    border-top: 1px solid rgba(247, 243, 255, 0.18);
+    font-size: 14px;
+    text-align: center;
+}
+
+.footer-made .heart
+{
+    color: var(--saturn-pink);
+    font-size: 17px;
 }
 
 .site-footer h2

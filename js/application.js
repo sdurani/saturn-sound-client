@@ -155,6 +155,19 @@ function showImageDetailForm(product, imageUrl)
     });
 }
 
+// A short confirmation that goes away on its own.
+function showToast(message)
+{
+    const toast = document.getElementById('toast');
+    clearTimeout(toast.hideTimer);
+    toast.textContent = `✓ ${message}`;
+    toast.classList.add('open');
+    toast.hideTimer = setTimeout(() => {
+        toast.classList.remove('open');
+        toast.textContent = '';
+    }, 2500);
+}
+
 function showLoading(target, fullPage = false, message = 'Finding your records')
 {
     const loading = document.createElement('div');
@@ -203,6 +216,7 @@ async function loadHome()
     if (mounted)
     {
         productService.loadNewest();
+        productService.loadStaffPicks();
     }
     else if (isCurrent())
     {
