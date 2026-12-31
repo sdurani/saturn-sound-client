@@ -63,6 +63,10 @@ class ProductService {
         }
 
         image.addEventListener('error', showUnavailable, { once: true });
+        // The cover art is also printed on the record's label.
+        image.addEventListener('load', () => {
+            image.closest('.tile, .detail-cover')?.style.setProperty('--label-art', `url("${image.src}")`);
+        });
         image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
         image.loading = 'lazy';
         image.src = `./images/products/${encodeURIComponent(fileName)}`;
@@ -319,7 +323,8 @@ class ProductService {
         try
         {
             const { data: product } = await axios.get(`${config.baseUrl}/products/${productId}`);
-            const data = { ...product, ...this.splitName(product.name) };
+            const kinds = { 1: 'is-vinyl', 2: 'is-cd' };
+            const data = { ...product, ...this.splitName(product.name), kind: kinds[product.categoryId] ?? '' };
             rendered = await templateBuilder.build('product-detail', data, 'main', () => {
                 this.loadCover(main.querySelector('img[data-cover]'), product.imageUrl);
                 this.enableButtons();
@@ -356,7 +361,12 @@ class ProductService {
             const songs = tracks.length === 1 ? '1 song' : `${tracks.length} songs`;
             const data = {
                 summary: `${songs}, ${Math.round(totalSeconds / 60)} min`,
-                tracks: tracks.map(track => ({ ...track, length: this.formatLength(track.durationSeconds) }))
+                tracks: tracks.map(track => ({
+                    ...track,
+                    previewUrl: track.previewUrl ?? '',
+                    noPreview: !track.previewUrl,
+                    length: this.formatLength(track.durationSeconds)
+                }))
             };
             await templateBuilder.build('tracklist', data, target.id, null, () => target.isConnected);
         }

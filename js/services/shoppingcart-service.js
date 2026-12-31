@@ -84,7 +84,8 @@ class ShoppingCartService {
         this.syncSession();
         if (!userService.isLoggedIn())
         {
-            showLoginForm();
+            // After signing in, open the product they wanted.
+            showLoginForm(() => showProduct(productId));
             return;
         }
 
