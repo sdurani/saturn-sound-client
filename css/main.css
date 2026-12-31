@@ -112,7 +112,7 @@ a:hover
     color: var(--saturn-ink-muted);
 }
 
-:is(a, button, input, select, .btn):focus-visible
+:is(a, button, input, select, summary, .btn):focus-visible
 {
     outline: 3px solid #fff;
     outline-offset: 3px;
@@ -394,6 +394,42 @@ header nav a:is(:hover, .current)
     {
         width: 32px;
         height: 32px;
+    }
+}
+
+/* Keeps the name and the account icons on one row on phones. */
+@media (max-width: 420px)
+{
+    .header-bar
+    {
+        column-gap: 4px;
+    }
+
+    header .brand
+    {
+        gap: 6px;
+        font-size: 18px;
+    }
+
+    header .brand img
+    {
+        width: 28px;
+        height: 28px;
+    }
+
+    .account-links
+    {
+        gap: 0;
+    }
+
+    .sign-out
+    {
+        margin-right: 2px;
+    }
+
+    .icon-link
+    {
+        width: 38px;
     }
 }
 
@@ -930,7 +966,7 @@ main:has(> .profile-card)
     }
 }
 
-main:has(> .cart-page)
+main:has(> :is(.cart-page, .orders-page))
 {
     display: block;
     box-sizing: border-box;
@@ -1302,6 +1338,284 @@ main:has(> .cart-page)
     .cart-item .link-button
     {
         margin-left: 0;
+    }
+}
+
+.order-card
+{
+    margin-top: 20px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.42);
+    transition: background-color 200ms ease;
+}
+
+.order-card:is(:hover, [open])
+{
+    background: rgba(255, 255, 255, 0.58);
+}
+
+.order-card summary
+{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 104px 24px;
+    align-items: center;
+    gap: 0 24px;
+    min-height: 112px;
+    padding: 20px 32px;
+    border-radius: 24px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.order-card summary::-webkit-details-marker
+{
+    display: none;
+}
+
+.order-card h2
+{
+    margin: 0;
+    font-size: 32px;
+    line-height: 38px;
+}
+
+.order-card :is(summary p, .order-item p)
+{
+    margin: 0;
+    color: var(--saturn-ink-muted);
+}
+
+.order-card summary strong
+{
+    font-size: 20px;
+    text-align: right;
+}
+
+.order-arrow
+{
+    transition: transform 250ms ease;
+}
+
+.order-card[open] .order-arrow
+{
+    transform: rotate(180deg);
+}
+
+/* The covers overlap like a stack of records and spread apart on hover. */
+.order-covers
+{
+    display: flex;
+    transition: opacity 200ms ease;
+}
+
+.order-covers img
+{
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(33, 26, 69, 0.28);
+    transition: margin 250ms ease, transform 250ms ease;
+    /* A click here opens the order, not the image preview. */
+    pointer-events: none;
+}
+
+.order-covers img + img
+{
+    margin-left: -34px;
+}
+
+.order-covers img:nth-child(odd)
+{
+    transform: rotate(-5deg);
+}
+
+.order-covers img:nth-child(even)
+{
+    transform: rotate(4deg);
+}
+
+.order-card summary:is(:hover, :focus-visible) .order-covers img
+{
+    transform: none;
+}
+
+.order-card summary:is(:hover, :focus-visible) .order-covers img + img
+{
+    margin-left: -14px;
+}
+
+/* A missing cover would leave its message in the stack. */
+.order-covers span
+{
+    display: none;
+}
+
+/* The open order lists its covers below. */
+.order-card[open] .order-covers
+{
+    opacity: 0;
+}
+
+.order-body
+{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 20px 36px;
+    margin: 0 32px;
+    padding: 24px 0 28px;
+    border-top: 1px solid var(--saturn-border);
+}
+
+/* Browsers without this just open the order without sliding. */
+.order-card::details-content
+{
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 300ms ease, content-visibility 300ms allow-discrete;
+}
+
+.order-card[open]::details-content
+{
+    block-size: auto;
+}
+
+.orders-page
+{
+    interpolate-size: allow-keywords;
+}
+
+/* The items fill the left side, with the totals and address stacked on the right. */
+.order-items
+{
+    display: grid;
+    grid-row: 1 / span 2;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-item
+{
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 16px;
+}
+
+.order-item .artist
+{
+    font-size: 14px;
+    letter-spacing: 0.02em;
+}
+
+.order-item h3
+{
+    margin: 0 0 2px;
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+.order-item h3 a
+{
+    text-decoration: none;
+}
+
+.order-item h3 a:hover
+{
+    text-decoration: underline;
+}
+
+.order-totals .summary-total
+{
+    margin-bottom: 0;
+}
+
+.order-address
+{
+    padding-top: 18px;
+    border-top: 1px solid var(--saturn-border);
+}
+
+.order-address h3
+{
+    margin: 0 0 6px;
+    color: var(--saturn-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.order-address p
+{
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+@media (max-width: 760px)
+{
+    .order-card summary
+    {
+        grid-template-columns: minmax(0, 1fr) auto 24px;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .order-card h2
+    {
+        font-size: 26px;
+        line-height: 32px;
+    }
+
+    .order-covers
+    {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .order-card[open] .order-covers
+    {
+        display: none;
+    }
+
+    .order-body
+    {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        margin: 0 16px;
+        padding: 16px 0 20px;
+    }
+
+    .order-items
+    {
+        grid-row: auto;
+    }
+
+    .order-item
+    {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        gap: 0 12px;
+    }
+
+    .order-item h3
+    {
+        font-size: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .order-card,
+    .order-card :is(.order-arrow, .order-covers, .order-covers img),
+    .order-card::details-content
+    {
+        transition: none;
     }
 }
 
