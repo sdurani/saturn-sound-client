@@ -1697,15 +1697,62 @@ main:has(> :is(.cart-page, .orders-page))
     width: 68%;
     height: 68%;
     border-radius: 50%;
-    /* Two soft shines go round with the record, so you can see it turn. */
+    /* From the top: the rim, the gaps between songs, then the fine grooves. */
     background:
-        radial-gradient(circle, var(--saturn-cloud) 0 2.5%, var(--saturn-lavender) 3% 17%, transparent 17.5%),
-        conic-gradient(transparent 30deg, rgba(255, 255, 255, 0.22) 60deg, transparent 90deg 210deg,
-            rgba(255, 255, 255, 0.22) 240deg, transparent 270deg),
-        repeating-radial-gradient(circle, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 5px),
-        #131116;
+        radial-gradient(circle closest-side, transparent 96.5%, rgba(255, 255, 255, 0.16) 97.5%, #060507 99%),
+        radial-gradient(circle closest-side, #0b0a0d 39%, rgba(255, 255, 255, 0.12) 39.6%, transparent 40.4% 52%,
+            rgba(0, 0, 0, 0.75) 52.5% 53.3%, transparent 53.8% 65%, rgba(0, 0, 0, 0.75) 65.5% 66.3%, transparent 66.8% 80%,
+            rgba(0, 0, 0, 0.75) 80.5% 81.3%, transparent 81.8%),
+        repeating-radial-gradient(circle closest-side, rgba(255, 255, 255, 0.09) 0 0.6px, transparent 1.2px 2.6px),
+        #100f12;
+    box-shadow: 0 10px 22px rgba(33, 26, 69, 0.35);
     transition: left 350ms ease;
-    animation: spin 4s linear infinite paused;
+    animation-play-state: paused;
+}
+
+/* The light stays still while the record turns under it, like a real one. */
+.disc::after
+{
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(transparent 22deg, rgba(255, 255, 255, 0.07) 40deg, rgba(255, 255, 255, 0.36) 57deg,
+        rgba(255, 255, 255, 0.07) 74deg, transparent 94deg 118deg, rgba(255, 255, 255, 0.13) 132deg, transparent 146deg 202deg,
+        rgba(255, 255, 255, 0.07) 220deg, rgba(255, 255, 255, 0.36) 237deg, rgba(255, 255, 255, 0.07) 254deg,
+        transparent 274deg 298deg, rgba(255, 255, 255, 0.13) 312deg, transparent 326deg);
+    mask: radial-gradient(circle closest-side, transparent 34%, #000 41% 97%, transparent 99%);
+}
+
+/* A faint unevenness in the grooves, so you can see the record turn. */
+.disc::before
+{
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(transparent 20deg, rgba(255, 255, 255, 0.09) 50deg, transparent 75deg 170deg,
+        rgba(255, 255, 255, 0.06) 200deg, transparent 230deg);
+    mask: radial-gradient(circle closest-side, transparent 40%, #000 41% 97%, transparent 98%);
+}
+
+.disc-label
+{
+    position: absolute;
+    inset: 33.5%;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle closest-side, var(--saturn-cloud) 0 6.5%, rgba(0, 0, 0, 0.55) 7.5% 8.5%, transparent 10%),
+        radial-gradient(circle closest-side, transparent 92%, rgba(0, 0, 0, 0.35) 100%),
+        var(--label-art, none) center / cover,
+        var(--saturn-lavender);
+}
+
+.disc::before,
+.disc-label
+{
+    animation: spin 4s linear infinite;
+    animation-play-state: inherit;
 }
 
 .product.is-vinyl .disc
@@ -1864,7 +1911,8 @@ main:has(> :is(.cart-page, .orders-page))
         transition: none;
     }
 
-    .disc
+    .disc::before,
+    .disc-label
     {
         animation: none;
     }
@@ -1933,10 +1981,10 @@ main:has(> .product-detail)
 /* The record waits behind the cover until it is needed. */
 .detail-cover .disc
 {
-    top: 17%;
-    left: 17%;
-    width: 66%;
-    height: 66%;
+    top: 19%;
+    left: 19%;
+    width: 62%;
+    height: 62%;
     transition: left 500ms ease;
 }
 
@@ -1945,23 +1993,48 @@ main:has(> .product-detail)
     display: block;
 }
 
+/* A CD: clear plastic in the middle, then a mirror that splits the light into colors. */
 .detail-cover.is-cd .disc
 {
+    background: none;
+    box-shadow: 0 10px 22px rgba(33, 26, 69, 0.28);
+}
+
+.detail-cover.is-cd .disc::after
+{
     background:
-        radial-gradient(circle, var(--saturn-lavender) 0 7%, rgba(255, 255, 255, 0.75) 7.5% 16%, transparent 16.5%),
-        conic-gradient(#e9e9f2, #c9d8f5, #f3d3ea, #f7f2d4, #cdeee0, #e9e9f2, #bfc3d6, #f3d3ea, #d5e4fa, #e9e9f2);
-    box-shadow: 0 8px 20px rgba(33, 26, 69, 0.2);
+        radial-gradient(circle closest-side, transparent 37.5%, rgba(90, 96, 115, 0.55) 38%, transparent 39.5% 97%,
+            rgba(255, 255, 255, 0.85) 98%, rgba(120, 126, 145, 0.7) 100%),
+        radial-gradient(circle closest-side, rgba(244, 246, 252, 0.95) 0 17%, rgba(130, 136, 155, 0.6) 17.5%,
+            rgba(236, 239, 247, 0.92) 19% 27%, rgba(150, 156, 175, 0.55) 28%, rgba(250, 251, 255, 0.95) 29.5% 37.5%, transparent 38%),
+        conic-gradient(#c4c8d2, #f3f4f7 18deg, #c9cdd8 36deg, #a8c8f5 46deg, #9fe6e4 53deg, #b5f0b0 59deg, #f6f3a2 65deg,
+            #fbc59c 71deg, #f3a5c4 77deg, #c7b1ee 84deg, #c6cad5 96deg, #eceef2 118deg, #b3b8c4 138deg, #dfe2e9 160deg,
+            #bfc3ce 180deg, #f3f4f7 198deg, #c9cdd8 216deg, #a8c8f5 226deg, #9fe6e4 233deg, #b5f0b0 239deg, #f6f3a2 245deg,
+            #fbc59c 251deg, #f3a5c4 257deg, #c7b1ee 264deg, #c6cad5 276deg, #eceef2 298deg, #b3b8c4 318deg, #c4c8d2);
+    mask: radial-gradient(circle closest-side, transparent 12.5%, #000 13%);
+}
+
+.detail-cover.is-cd .disc::before
+{
+    z-index: 1;
+    background: conic-gradient(transparent 20deg, rgba(255, 255, 255, 0.55) 45deg, transparent 70deg 180deg,
+        rgba(255, 255, 255, 0.35) 205deg, transparent 230deg);
+}
+
+.detail-cover.is-cd .disc-label
+{
+    display: none;
 }
 
 /* While a preview plays, the cover makes room and the record slides out and spins. */
 .detail-cover:is(.is-vinyl, .is-cd).is-playing img
 {
-    transform: translateX(-13%) scale(0.8);
+    transform: translateX(-17%) scale(0.74);
 }
 
 .detail-cover.is-playing .disc
 {
-    left: 30%;
+    left: 34%;
     animation-play-state: running;
 }
 
@@ -1970,12 +2043,12 @@ main:has(> .product-detail)
 {
     .detail-cover:is(.is-vinyl, .is-cd):hover img
     {
-        transform: translateX(-13%) scale(0.8);
+        transform: translateX(-17%) scale(0.74);
     }
 
     .detail-cover:hover .disc
     {
-        left: 30%;
+        left: 34%;
         animation-play-state: running;
     }
 }

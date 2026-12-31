@@ -63,6 +63,10 @@ class ProductService {
         }
 
         image.addEventListener('error', showUnavailable, { once: true });
+        // The cover art is also printed on the record's label.
+        image.addEventListener('load', () => {
+            image.closest('.tile, .detail-cover')?.style.setProperty('--label-art', `url("${image.src}")`);
+        });
         image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
         image.loading = 'lazy';
         image.src = `./images/products/${encodeURIComponent(fileName)}`;
