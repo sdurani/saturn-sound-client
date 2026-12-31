@@ -1,37 +1,17 @@
-<div class="filter-box">
-    <h3>Filter</h3>
-
-    <div class="form-floating mb-3">
-        <select name="" id="category-select" class="form-select" disabled
-            onchange="setCategory(this)"
-        >
-            <option value="0">Show All</option>
-        </select>
-        <label for="category-select">Category</label>
-    </div>
+<section class="hero">
     <div>
-        <label for="min-price" class="form-label">Minimum Price: <span id="min-price-display">$0</span></label>
-        <input type="range" class="form-range" id="min-price" min="0" max="1" value="0" disabled oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
+        <h1>Vinyl in orbit.</h1>
+        <p>Records for your next listening session.</p>
+        <button type="button" class="btn pill-button" onclick="loadShop()">Shop vinyl</button>
     </div>
-    <div>
-        <label for="max-price" class="form-label">Maximum Price: <span id="max-price-display">No limit</span></label>
-        <input type="range" class="form-range" id="max-price" min="0" max="1" value="1" disabled aria-valuetext="No limit" oninput="previewPriceRange(this)" onchange="setPriceRange(this)">
+    <div class="hero-art">
+        <div class="hero-record"></div>
+        <img src="./images/saturn-cover.png" alt="Album cover with Saturn above glowing clouds">
     </div>
+</section>
 
-    <div class="form-floating mb-3">
-        <select name="" id="subcategory-select" class="form-select" disabled
-                onchange="setSubcategory(this)"
-        >
-            <option value="">Show All</option>
-        </select>
-        <label for="subcategory-select">Genre</label>
-    </div>
-
-    <div class="form-floating mb-3">
-        <select id="color-select" class="form-select" disabled onchange="setSubcategory(this)">
-            <option value="">Show All</option>
-        </select>
-        <label for="color-select">Color</label>
-    </div>
-</div>
-<div id="catalog-results" class="content"></div>
+<section class="featured">
+    <h2>Featured records</h2>
+    <a href="#" onclick="loadShop();return false;">View all</a>
+    <div id="featured-records" class="featured-list"></div>
+</section>

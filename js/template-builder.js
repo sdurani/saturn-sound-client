@@ -40,9 +40,7 @@ class TemplateBuilder
 
                      if(target == "errors")
                      {
-                         setTimeout(() => {
-                             parent.removeChild(element);
-                         }, 3000);
+                         setTimeout(() => element.remove(), 5000);
                      }
                  }
                  catch(e)

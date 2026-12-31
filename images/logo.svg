@@ -1,25 +1,24 @@
-<svg viewBox="0 0 460 200" xmlns="http://www.w3.org/2000/svg">
-  <!-- Define styles -->
-  <style>
-    .easy-text {
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      font-size: 140px;
-      font-weight: 700;
-      fill: #8B4513;
-      letter-spacing: -8px;
-    }
-    .shop-text {
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      font-size: 80px;
-      font-weight: 300;
-      fill: #A0522D;
-      letter-spacing: 12px;
-    }
-  </style>
-  
-  <!-- "record" text -->
-  <text x="10" y="110" class="easy-text">record</text>
-  
-  <!-- "shop" text -->
-  <text x="28" y="160" class="shop-text">shop</text>
+<svg viewBox="0 0 46 44" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunset" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#e0568b"/>
+    </linearGradient>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="7" y1="0" x2="39" y2="0">
+      <stop offset="0" stop-color="#5a2fc2"/>
+      <stop offset="1" stop-color="#ff5c93"/>
+    </linearGradient>
+  </defs>
+
+  <!-- The ring goes behind the planet, then in front of it -->
+  <g transform="rotate(-20 23 23)">
+    <path d="M7.5 23A15.5 5.4 0 0 1 38.5 23" fill="none" stroke="url(#ring)" stroke-width="2.3" stroke-linecap="round"/>
+    <circle cx="23" cy="23" r="8.5" fill="url(#sunset)"/>
+    <path d="M7.5 23A15.5 5.4 0 0 0 38.5 23" fill="none" stroke="url(#ring)" stroke-width="2.3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Stars -->
+  <path fill="#ffcf3f" d="M38 2q1.5 6 7 7.5-5.5 1.5-7 7.5-1.5-6-7-7.5 5.5-1.5 7-7.5z"/>
+  <path fill="#ffcf3f" d="M7 28.5q1 4 4.7 5-3.7 1-4.7 5-1-4-4.7-5 3.7-1 4.7-5z"/>
+  <path fill="#ffcf3f" d="M9 5q.7 2.7 3.2 3.4-2.5.7-3.2 3.4-.7-2.7-3.2-3.4 2.5-.7 3.2-3.4z"/>
 </svg>

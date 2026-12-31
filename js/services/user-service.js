@@ -40,20 +40,6 @@ class UserService {
         }
     }
 
-    getHeaders()
-    {
-        const headers = {
-            'Content-Type': 'application/json'
-        }
-
-        if(this.currentUser.token)
-        {
-            headers.Authorization = `Bearer ${this.currentUser.token}`;
-        }
-
-        return headers;
-    }
-
     getUserName()
     {
         return this.isLoggedIn() ? this.currentUser.username : '';
@@ -79,32 +65,16 @@ class UserService {
 
         const session = this.currentUser;
         templateBuilder.build('header', user, 'header-user',
-            () => cartService?.updateCartDisplay(),
+            () => {
+                highlightCurrentPage();
+                cartService?.updateCartDisplay();
+            },
             () => this.currentUser === session);
     }
 
-    register (username, password, confirm)
+    register(username, password, confirmPassword)
     {
-        const url = `${config.baseUrl}/register`;
-        const register = {
-            username: username,
-            password: password,
-            confirmPassword: confirm,
-            role: 'USER'
-        };
-
-        axios.post(url, register)
-             .then(response => {
-                 console.log(response.data)
-             })
-            .catch(error => {
-
-                const data = {
-                    error: "User registration failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
+        return axios.post(`${config.baseUrl}/register`, { username, password, confirmPassword, role: 'USER' });
     }
 
     async authenticate(username, password)

@@ -1,0 +1,18 @@
+<section class="product-detail">
+    <a class="back-link" href="#" onclick="loadShop();return false;">&larr; Back to shop</a>
+
+    <div class="detail-cover">
+        <img data-cover="{{imageUrl}}" alt="{{name}}">
+    </div>
+
+    <div>
+        <h1>{{title}}</h1>
+        {{#artist}}
+        <p class="artist">{{artist}}</p>
+        {{/artist}}
+        <p class="price">${{price}}</p>
+        <p class="description">{{description}}</p>
+        <button type="button" class="btn pill-button add-button" onclick="cartService.addToCart({{productId}}, this)">Add to cart</button>
+        <button type="button" class="btn pill-button sign-in-button" onclick="showLoginForm()">Sign in to add to cart</button>
+    </div>
+</section>

@@ -1,7 +1,44 @@
 
-function showLoginForm()
+let currentPage = 'home';
+let reopenLastPage = loadHome;
+let openAfterSignIn = loadHome;
+
+function setCurrentPage(page, reopen)
 {
-    templateBuilder.build('login-form', {}, 'login');
+    currentPage = page;
+    if (reopen) reopenLastPage = reopen;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    highlightCurrentPage();
+}
+
+function highlightCurrentPage()
+{
+    for (const link of document.querySelectorAll('header [data-page]'))
+    {
+        link.classList.toggle('current', link.dataset.page === currentPage);
+    }
+}
+
+function showLoginForm(openNext = reopenLastPage)
+{
+    openAfterSignIn = openNext;
+    openAccountPage('login');
+}
+
+function showRegisterForm()
+{
+    openAccountPage('register');
+}
+
+async function openAccountPage(page)
+{
+    setCurrentPage(page);
+    const isCurrent = () => currentPage === page;
+    const mounted = await templateBuilder.build(`${page}-form`, {}, 'main', null, isCurrent);
+    if (!mounted && isCurrent())
+    {
+        showCatalogStatus(document.getElementById('main'), 'Could not open this page.', () => openAccountPage(page));
+    }
 }
 
 function hideModalForm()
@@ -9,46 +46,88 @@ function hideModalForm()
     templateBuilder.clear('login');
 }
 
-async function login(event)
+function login(event)
+{
+    const { username, password } = event.currentTarget.elements;
+
+    return submitAccountForm(
+        event,
+        'Signing in…',
+        () => userService.authenticate(username.value, password.value),
+        error => {
+            if (error.response?.status !== 401) return 'Sign-in is unavailable. Try again.';
+
+            password.value = '';
+            password.focus();
+            return 'Incorrect username or password. Try again.';
+        }
+    );
+}
+
+function register(event)
+{
+    const { username, password, confirmPassword } = event.currentTarget.elements;
+    const name = username.value.trim();
+    let accountCreated = false;
+
+    return submitAccountForm(
+        event,
+        'Creating account…',
+        async () => {
+            if (password.value !== confirmPassword.value) throw new Error('Passwords do not match.');
+
+            await userService.register(name, password.value, confirmPassword.value);
+            accountCreated = true;
+            return userService.authenticate(name, password.value);
+        },
+        error => {
+            if (accountCreated) return 'Your account was created, but sign-in failed. Use the Sign in link below.';
+            if (password.value !== confirmPassword.value)
+            {
+                confirmPassword.focus();
+                return error.message;
+            }
+            if (error.response?.status !== 400) return 'Could not create your account. Try again.';
+
+            username.focus();
+            return 'That username is already taken. Try another one.';
+        }
+    );
+}
+
+// Both account forms sign the shopper in, then open the page they wanted.
+async function submitAccountForm(event, busyText, getUser, getErrorMessage)
 {
     event.preventDefault();
 
     const form = event.currentTarget;
+    const page = currentPage;
+    const isCurrent = () => form.isConnected && currentPage === page;
+    const errorMessage = form.querySelector('.form-error');
     const submit = form.querySelector('button[type="submit"]');
     if (submit.disabled) return;
 
-    const errorMessage = form.querySelector('#login-error');
-    const username = form.elements.username.value;
-    const password = form.elements.password.value;
+    const submitText = submit.textContent;
     submit.disabled = true;
+    submit.textContent = busyText;
     errorMessage.textContent = '';
 
     try
     {
-        const user = await userService.authenticate(username, password);
-        if (!form.isConnected) return;
+        const user = await getUser();
+        if (!isCurrent()) return;
 
         userService.startSession(user);
-        hideModalForm();
+        openAfterSignIn();
     }
     catch (error)
     {
-        if (!form.isConnected) return;
-
-        if (error.response?.status === 401)
-        {
-            errorMessage.textContent = 'Incorrect username or password. Try again.';
-            form.elements.password.value = '';
-            form.elements.password.focus();
-        }
-        else
-        {
-            errorMessage.textContent = 'Sign-in is unavailable. Try again.';
-        }
+        if (isCurrent()) errorMessage.textContent = getErrorMessage(error);
     }
     finally
     {
-        if (form.isConnected) submit.disabled = false;
+        submit.disabled = false;
+        submit.textContent = submitText;
     }
 }
 
@@ -59,7 +138,26 @@ function showImageDetailForm(product, imageUrl)
         imageUrl: imageUrl
     };
 
-    templateBuilder.build('image-detail',imageDetail,'login')
+    templateBuilder.build('image-detail', imageDetail, 'login', () => {
+        document.querySelector('.image-preview .btn-close').focus();
+    });
+}
+
+function showLoading(target, fullPage = false, message = 'Finding your records')
+{
+    const loading = document.createElement('div');
+    loading.className = 'loading-screen';
+    loading.classList.toggle('full', fullPage);
+
+    const saturn = document.createElement('img');
+    saturn.src = './images/loading-saturn.svg';
+    saturn.alt = '';
+    const text = document.createElement('p');
+    text.textContent = message;
+
+    loading.append(saturn, text);
+    target.replaceChildren(loading);
+    return loading;
 }
 
 function showCatalogStatus(target, message, retry)
@@ -87,13 +185,29 @@ function showCatalogStatus(target, message, retry)
 
 async function loadHome()
 {
-    const main = document.getElementById('main');
-    const loading = showCatalogStatus(main, 'Loading catalog…');
+    setCurrentPage('home', loadHome);
+    const isCurrent = () => currentPage === 'home';
+    const mounted = await templateBuilder.build('home', {}, 'main', null, isCurrent);
+    if (mounted)
+    {
+        productService.loadFeatured();
+    }
+    else if (isCurrent())
+    {
+        showCatalogStatus(document.getElementById('main'), 'Could not open the home page.', loadHome);
+    }
+}
 
-    const mounted = await templateBuilder.build('home', {}, 'main', null, () => loading.isConnected);
+async function loadShop()
+{
+    setCurrentPage('shop', loadShop);
+    const main = document.getElementById('main');
+    const loading = showLoading(main, true);
+
+    const mounted = await templateBuilder.build('shop', {}, 'main', null, () => loading.isConnected);
     if (!mounted)
     {
-        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadHome);
+        if (loading.isConnected) showCatalogStatus(main, 'Could not open the catalog.', loadShop);
         return;
     }
 
@@ -102,7 +216,6 @@ async function loadHome()
     const categoriesRequest = categoryService.getAllCategories(categories => loadCategories(categorySelect, categories));
     productService.search(products => {
         if (!categorySelect.isConnected) return;
-        loadPriceFilters(products);
         categoriesRequest.then(categories => {
             if (categorySelect.isConnected && categories)
             {
@@ -113,45 +226,66 @@ async function loadHome()
     });
 }
 
+function showProduct(productId)
+{
+    setCurrentPage('product', () => showProduct(productId));
+    productService.loadProduct(productId);
+}
+
 function editProfile()
 {
+    setCurrentPage('profile');
     profileService.loadProfile();
 }
 
-function saveProfile()
+async function saveProfile(event)
 {
-    const firstName = document.getElementById("firstName").value;
-    const lastName = document.getElementById("lastName").value;
-    const phone = document.getElementById("phone").value;
-    const email = document.getElementById("email").value;
-    const address = document.getElementById("address").value;
-    const city = document.getElementById("city").value;
-    const state = document.getElementById("state").value;
-    const zip = document.getElementById("zip").value;
+    event.preventDefault();
 
-    const profile = {
-        firstName,
-        lastName,
-        phone,
-        email,
-        address,
-        city,
-        state,
-        zip
+    const form = event.currentTarget;
+    const errorMessage = form.querySelector('.form-error');
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+
+    const setButton = (text, saved = false) => {
+        submit.textContent = text;
+        submit.classList.toggle('added', saved);
     };
 
-    profileService.updateProfile(profile);
+    clearTimeout(submit.savedTimer);
+    const hadFocus = document.activeElement === submit;
+    submit.disabled = true;
+    setButton('Saving…');
+    errorMessage.textContent = '';
+
+    try
+    {
+        await profileService.updateProfile(Object.fromEntries(new FormData(form)));
+        setButton('Saved ✓', true);
+        submit.savedTimer = setTimeout(() => setButton('Save changes'), 2000);
+    }
+    catch
+    {
+        setButton('Save changes');
+        errorMessage.textContent = 'Could not save your profile. Try again.';
+    }
+    finally
+    {
+        submit.disabled = false;
+        // Disabling a button drops its keyboard focus, so give it back.
+        if (hadFocus && document.activeElement === document.body) submit.focus();
+    }
 }
 
 function showCart()
 {
+    setCurrentPage('cart');
     cartService.loadCartPage();
 }
 
-function clearCart()
+function setSearchText(control)
 {
-    cartService.clearCart();
-    cartService.loadCartPage();
+    productService.setSearchText(control.value);
 }
 
 function setCategory(control)
@@ -172,38 +306,18 @@ function setSubcategory(control)
 
 }
 
-function previewPriceRange(control)
-{
-    const min = document.getElementById('min-price');
-    const max = document.getElementById('max-price');
-    if (min.valueAsNumber > max.valueAsNumber)
-    {
-        control.value = control === min ? max.value : min.value;
-    }
-
-    const noMaximum = max.value === max.max;
-    const maxLabel = noMaximum ? 'No limit' : `$${max.value}`;
-    document.getElementById('min-price-display').textContent = `$${min.value}`;
-    document.getElementById('max-price-display').textContent = maxLabel;
-    max.setAttribute('aria-valuetext', maxLabel);
-
-    return { minPrice: min.value, maxPrice: noMaximum ? '' : max.value };
-}
-
 function setPriceRange(control)
 {
-    const { minPrice, maxPrice } = previewPriceRange(control);
+    // Option values look like "25-49.99". A missing side means no limit.
+    const [minPrice, maxPrice = ''] = control.value.split('-');
     productService.addMinPriceFilter(minPrice);
     productService.addMaxPriceFilter(maxPrice);
     productService.search();
 }
 
-function closeError(control)
-{
-    setTimeout(() => {
-        control.click();
-    },3000);
-}
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideModalForm();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
 

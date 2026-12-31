@@ -1,8 +1,17 @@
 let productService;
 
+// Shown on the home page in this order. Names must match the database.
+const featuredNames = [
+    'SZA - Ctrl Vinyl',
+    'The Smashing Pumpkins - Siamese Dream Vinyl',
+    'Clairo - Charm Vinyl'
+];
+
 class ProductService {
 
     latestSearch = 0;
+    products = null;
+    searchText = '';
 
 
     filter = {
@@ -29,6 +38,15 @@ class ProductService {
         this.photosReady = axios.get('./images/products/photos.json')
             .then(response => new Set(response.data))
             .catch(() => null);
+    }
+
+    // Record names are stored as "Artist - Title". Accessories have no artist.
+    splitName(name)
+    {
+        const separator = name.indexOf(' - ');
+        if (separator === -1) return { artist: '', title: name };
+
+        return { artist: name.slice(0, separator), title: name.slice(separator + 3) };
     }
 
     async loadCover(image, fileName)
@@ -99,6 +117,29 @@ class ProductService {
         this.clearMinPriceFilter();
         this.clearMaxPriceFilter();
         this.clearSubcategoryFilter();
+        this.searchText = '';
+    }
+
+    setSearchText(text)
+    {
+        this.searchText = text.trim();
+        // While a request is loading, its results will use the new text.
+        if (this.products) this.showResults();
+    }
+
+    // Ignore capital letters and accents, so "motorhead" finds "Motörhead".
+    normalizeText(text)
+    {
+        return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    }
+
+    findMatches()
+    {
+        const words = this.normalizeText(this.searchText).split(/\s+/);
+        return this.products.filter(product => {
+            const name = this.normalizeText(product.name);
+            return words.every(word => name.includes(word));
+        });
     }
 
     async search(onProductsLoaded)
@@ -107,59 +148,122 @@ class ProductService {
         if (!results) return;
 
         const searchId = ++this.latestSearch;
-        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
-        const query = this.queryString();
-        const url = `${config.baseUrl}/products${query}`;
-        showCatalogStatus(results, 'Loading products…');
+        this.products = null;
+        // The first load fills the page. Later ones keep the filters in place.
+        showLoading(results, Boolean(onProductsLoaded));
 
         try
         {
-            const { data: products } = await axios.get(url);
+            const { data: products } = await axios.get(`${config.baseUrl}/products${this.queryString()}`);
             if (!results.isConnected) return;
 
             onProductsLoaded?.(products);
-            if (!shouldRender()) return;
+            if (searchId !== this.latestSearch) return;
 
-            const data = {
-                products,
-                noMatches: products.length === 0 && Boolean(query),
-                catalogEmpty: products.length === 0 && !query
-            };
+            this.products = products;
+            await this.showResults();
+        }
+        catch (error)
+        {
+            console.log(error);
+            if (results.isConnected && searchId === this.latestSearch)
+            {
+                const retry = onProductsLoaded ? loadShop : () => this.search();
+                showCatalogStatus(results, 'Could not load products.', retry);
+            }
+        }
+    }
 
-            const rendered = await templateBuilder.build('product', data, results.id, () => {
-                for (const image of results.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
-                this.enableButtons();
-            }, shouldRender);
-            if (rendered) return;
+    async showResults()
+    {
+        const results = document.getElementById('catalog-results');
+        if (!results) return;
+
+        const searchId = ++this.latestSearch;
+        const shouldRender = () => results.isConnected && searchId === this.latestSearch;
+        const matches = this.findMatches();
+        const isFiltered = Boolean(this.queryString() || this.searchText);
+        const rendered = await this.renderCards(results, matches, isFiltered, shouldRender);
+        if (!rendered && shouldRender()) showCatalogStatus(results, 'Could not load products.', () => this.search());
+    }
+
+    renderCards(target, products, isFiltered, shouldRender)
+    {
+        const data = {
+            products: products.map(product => ({ ...product, ...this.splitName(product.name) })),
+            noMatches: products.length === 0 && isFiltered,
+            catalogEmpty: products.length === 0 && !isFiltered
+        };
+
+        return templateBuilder.build('product', data, target.id, () => {
+            for (const image of target.querySelectorAll('img[data-cover]')) this.loadCover(image, image.dataset.cover);
+        }, shouldRender);
+    }
+
+    async loadFeatured()
+    {
+        const target = document.getElementById('featured-records');
+        if (!target) return;
+
+        showLoading(target);
+        let rendered = false;
+
+        try
+        {
+            const { data: products } = await axios.get(`${config.baseUrl}/products`);
+            const featured = featuredNames
+                .map(name => products.find(product => product.name === name))
+                .filter(Boolean);
+            rendered = await this.renderCards(target, featured, false, () => target.isConnected);
         }
         catch (error)
         {
             console.log(error);
         }
 
-        if (shouldRender())
+        if (!rendered && target.isConnected)
         {
-            const retry = onProductsLoaded ? loadHome : () => this.search();
-            showCatalogStatus(results, 'Could not load products.', retry);
+            showCatalogStatus(target, 'Could not load featured records.', () => this.loadFeatured());
+        }
+    }
+
+    async loadProduct(productId)
+    {
+        const main = document.getElementById('main');
+        const loading = showLoading(main, true);
+        const isCurrent = () => loading.isConnected;
+        let rendered = false;
+
+        try
+        {
+            const { data: product } = await axios.get(`${config.baseUrl}/products/${productId}`);
+            const data = { ...product, ...this.splitName(product.name) };
+            rendered = await templateBuilder.build('product-detail', data, 'main', () => {
+                this.loadCover(main.querySelector('img[data-cover]'), product.imageUrl);
+                this.enableButtons();
+            }, isCurrent);
+        }
+        catch (error)
+        {
+            if (isCurrent() && error.response?.status === 404)
+            {
+                showCatalogStatus(main, 'This product is no longer available.');
+                return;
+            }
+            console.log(error);
+        }
+
+        if (!rendered && isCurrent())
+        {
+            showCatalogStatus(main, 'Could not load this product.', () => this.loadProduct(productId));
         }
     }
 
     enableButtons()
     {
-        const buttons = [...document.querySelectorAll(".add-button")];
-
-        if(userService.isLoggedIn())
-        {
-            buttons.forEach(button => {
-                button.classList.remove("invisible")
-            });
-        }
-        else
-        {
-            buttons.forEach(button => {
-                button.classList.add("invisible")
-            });
-        }
+        const loggedIn = userService.isLoggedIn();
+        document.querySelector('.add-button')?.classList.toggle('hidden', !loggedIn);
+        document.querySelector('.sign-in-button')?.classList.toggle('hidden', loggedIn);
     }
 
 }

@@ -1,0 +1,38 @@
+<svg viewBox="0 0 180 132" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .star { animation: twinkle 2.4s ease-in-out infinite; }
+    .second { animation-delay: -0.6s; }
+    .third { animation-delay: -1.2s; }
+    .fourth { animation-delay: -1.8s; }
+
+    @keyframes twinkle { 50% { opacity: 0.35; } }
+
+    @media (prefers-reduced-motion: reduce) { .star { animation: none; } }
+  </style>
+
+  <defs>
+    <linearGradient id="sunset" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#e0568b"/>
+    </linearGradient>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="166" y2="0">
+      <stop offset="0" stop-color="#5a2fc2"/>
+      <stop offset="1" stop-color="#ff5c93"/>
+    </linearGradient>
+  </defs>
+
+  <!-- The ring goes behind the planet, then in front of it -->
+  <g transform="rotate(-20 90 74)" fill="none" stroke="url(#ring)" stroke-width="7" stroke-linecap="round">
+    <path d="M14 74A76 24 0 0 1 166 74"/>
+    <circle cx="90" cy="74" r="38" fill="url(#sunset)" stroke="none"/>
+    <path d="M14 74A76 24 0 0 0 166 74"/>
+  </g>
+
+  <!-- Stars -->
+  <g fill="#ffcf3f">
+    <path class="star" d="M158 3q3.4 13.6 16 17-12.6 3.4-16 17-3.4-13.6-16-17 12.6-3.4 16-17z"/>
+    <path class="star second" d="M24 16q2 9 10 11-8 2-10 11-2-9-10-11 8-2 10-11z"/>
+    <path class="star third" d="M16 101q2.6 11 13 14-10.4 3-13 14-2.6-11-13-14 10.4-3 13-14z"/>
+    <path class="star fourth" d="M162 108q2 9 10 11-8 2-10 11-2-9-10-11 8-2 10-11z"/>
+  </g>
+</svg>

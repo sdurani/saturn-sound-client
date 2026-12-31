@@ -1,26 +1,21 @@
 {{#products}}
 <div class="product">
-    <div>
-        <h4>{{name}}</h4>
-        <div class="photo">
-            <img data-cover="{{imageUrl}}" alt="{{name}}">
-          <h4 class="price">${{price}}</h4>
-        </div>
-        <div>
-            <p>{{description}}</p>
-        </div>
-
+    <div class="photo">
+        <img data-cover="{{imageUrl}}" alt="{{name}}">
     </div>
-    <div class="add-button">
-        <button class="btn btn-success" onclick="cartService.addToCart({{productId}})">Add to Cart</button>
-    </div>
+    {{#artist}}
+    <p class="artist">{{artist}}</p>
+    {{/artist}}
+    <h4><a href="#" onclick="showProduct({{productId}});return false;">{{title}}</a></h4>
+    <p class="price">${{price}}</p>
+    <button type="button" class="btn pill-button card-button" onclick="cartService.addToCart({{productId}}, this)">Add to cart</button>
 </div>
 {{/products}}
 
 {{#noMatches}}
 <div class="catalog-empty">
     <p role="status">No products match your filters.</p>
-    <button type="button" class="btn btn-outline-secondary" onclick="loadHome()">Clear filters</button>
+    <button type="button" class="btn btn-outline-secondary" onclick="loadShop()">Clear filters</button>
 </div>
 {{/noMatches}}
 
