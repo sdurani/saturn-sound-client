@@ -95,6 +95,26 @@ class UserService {
 
     logout()
     {
+        this.endSession();
+        loadHome();
+    }
+
+    // The API stopped accepting this sign-in, so sign out instead of showing errors.
+    expireSession()
+    {
+        const accountPages = { cart: showCart, profile: editProfile, orders: showOrders };
+        const reopen = accountPages[currentPage];
+
+        this.endSession();
+        templateBuilder.append('error', { error: 'Your sign-in expired. Please sign in again.' }, 'errors');
+
+        // Only these pages need an account. Anywhere else, the shopper can keep browsing.
+        if (reopen) showLoginForm(reopen);
+        else reopenLastPage();
+    }
+
+    endSession()
+    {
         localStorage.removeItem('user');
         this.currentUser = {};
         cartService.syncSession();
@@ -103,10 +123,19 @@ class UserService {
         hideModalForm();
         templateBuilder.clear('main');
         this.setHeaderLogin();
-        loadHome();
     }
 
 }
+
+// Sign-ins last 30 hours. A late answer to an earlier sign-in is ignored.
+axios.interceptors.response.use(undefined, error => {
+    const sentToken = error.config?.headers?.Authorization;
+    if (error.response?.status === 401 && sentToken && sentToken === userService.getHeader().Authorization)
+    {
+        userService.expireSession();
+    }
+    return Promise.reject(error);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     userService = new UserService();
